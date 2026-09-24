@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ka" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <script src="../assets/js/demo/seed.js"></script>
+  <script src="../assets/js/demo/store.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Fit Manager — ტესტ გადახდა</title>
+  <link rel="apple-touch-icon" href="../fitmanager-logo.png">
+  <meta name="theme-color" content="#020617">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    * { box-sizing: border-box; }
+    body { background:#020617; color:#f1f5f9; font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+           margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px; }
+    .card { background:#0f172a; border:1px solid #1e293b; border-radius:20px; padding:32px 26px;
+            max-width:420px; width:100%; }
+    .badge { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px;
+             background:rgba(245,158,11,.12); border:1px solid rgba(245,158,11,.4); color:#fbbf24;
+             font-size:.72rem; font-weight:800; letter-spacing:.05em; margin-bottom:14px; }
+    h1 { font-size:1.25rem; font-weight:900; margin:0 0 6px; }
+    p { color:#94a3b8; font-size:.88rem; line-height:1.5; margin:0 0 18px; }
+    .row { display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid #1e293b; font-size:.9rem; }
+    .row span:first-child { color:#94a3b8; }
+    .amount { font-size:1.6rem; font-weight:900; color:#fff; }
+    .card-field { margin-top:16px; padding:12px 14px; border-radius:12px; background:#020617; border:1px solid #1e293b;
+                  font-family:ui-monospace,monospace; color:#cbd5e1; letter-spacing:.12em; }
+    .btn { display:block; width:100%; margin-top:12px; padding:13px; border:0; border-radius:12px; font-weight:800;
+           font-size:.92rem; cursor:pointer; text-align:center; text-decoration:none; }
+    .pay { background:linear-gradient(135deg,#16a34a,#15803d); color:#fff; }
+    .fail { background:#1e293b; color:#fca5a5; border:1px solid #7f1d1d; }
+    .cancel { background:transparent; color:#94a3b8; border:1px solid #334155; }
+    .btn:disabled { opacity:.6; cursor:wait; }
+  </style>
+</head>
+<body>
+  <div class="card" id="card">
+    <div class="badge"><i class="fas fa-flask"></i> ტესტ რეჟიმი — თანხა არ ჩამოიჭრება</div>
+    <h1>ონლაინ გადახდა</h1>
+    <p>ეს არის დემო გადახდის გვერდი. აირჩიეთ შედეგი, რომ ნახოთ როგორ მუშავდება გადახდა სისტემაში.</p>
+    <div id="details"></div>
+    <div class="card-field">4444 •••• •••• 4242 &nbsp; 12/30</div>
+    <button class="btn pay" id="payBtn"><i class="fas fa-lock"></i> გადახდა</button>
+    <button class="btn fail" id="failBtn"><i class="fas fa-xmark"></i> უარყოფილი გადახდის სიმულაცია</button>
+    <a class="btn cancel" id="cancelBtn" href="payment-cancel.html">გაუქმება</a>
+  </div>
+<script>
+  const paymentId = new URLSearchParams(location.search).get('payment_id');
+  const p = paymentId && window.FMStore.getDemoPayment(paymentId);
+  const details = document.getElementById('details');
+  if (!p) {
+    document.getElementById('card').innerHTML = '<h1>გადახდა ვერ მოიძებნა</h1><p>დაბრუნდით პირად კაბინეტში და სცადეთ ხელახლა.</p><a class="btn cancel" href="./">პირად კაბინეტში დაბრუნება</a>';
+  } else {
+    details.innerHTML = `
+      <div class="row"><span>აბონემენტი</span><span>${p.planName}</span></div>
+      <div class="row"><span>შეკვეთა</span><span>${p.orderId}</span></div>
+      <div class="row"><span>თანხა</span><span class="amount">${Number(p.amount).toFixed(2)}₾</span></div>`;
+    const finish = (outcome) => {
+      document.querySelectorAll('button').forEach(b => b.disabled = true);
+      document.getElementById('payBtn').innerHTML = '<i class="fas fa-spinner fa-spin"></i> მუშავდება...';
+      setTimeout(() => {
+        window.FMStore.completeDemoPayment(paymentId, outcome);
+        location.href = 'payment-result.html';
+      }, 900);
+    };
+    document.getElementById('payBtn').onclick = () => finish('paid');
+    document.getElementById('failBtn').onclick = () => finish('failed');
+    document.getElementById('cancelBtn').onclick = () => { window.FMStore.completeDemoPayment(paymentId, 'expired'); };
+  }
+</script>
+</body>
+</html>

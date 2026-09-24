@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="ka" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <script src="../assets/js/demo/seed.js"></script>
+  <script src="../assets/js/demo/store.js"></script>
+  <script defer src="../assets/js/demo/demo-ui.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <title>Fit Manager — ტრენერის პანელი</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Fit Manager">
+  <link rel="apple-touch-icon" href="../fitmanager-logo.png">
+  <meta name="theme-color" content="#020617">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    * { box-sizing: border-box; }
+    body { background: #020617; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    .tab-btn { display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:12px; font-weight:700; font-size:0.875rem; cursor:pointer; transition:all .15s; width:100%; text-align:left; border:none; background:transparent; color:#94a3b8; }
+    .tab-btn:hover { background:#1e293b; color:#e2e8f0; }
+    .tab-btn.active { background:#1e293b; color:#ef4444; }
+    .tab-btn.active i { color:#ef4444; }
+    .card { background:#0f172a; border:1px solid #1e293b; border-radius:16px; }
+    .badge-active { background:rgba(16,185,129,.15); color:#34d399; border:1px solid rgba(16,185,129,.3); padding:2px 10px; border-radius:9999px; font-size:.7rem; font-weight:800; }
+    .badge-expired { background:rgba(239,68,68,.15); color:#f87171; border:1px solid rgba(239,68,68,.3); padding:2px 10px; border-radius:9999px; font-size:.7rem; font-weight:800; }
+    .badge-paused { background:rgba(245,158,11,.15); color:#fbbf24; border:1px solid rgba(245,158,11,.3); padding:2px 10px; border-radius:9999px; font-size:.7rem; font-weight:800; }
+    .btn-primary { background:linear-gradient(135deg,#dc2626,#e11d48); color:#fff; border:none; border-radius:12px; padding:12px 20px; font-weight:800; font-size:.9rem; cursor:pointer; transition:opacity .15s; }
+    .btn-primary:hover { opacity:.9; }
+    .btn-primary:disabled { opacity:.5; cursor:not-allowed; }
+    .form-input { background:#020617; border:1px solid #1e293b; border-radius:12px; padding:12px; color:#f1f5f9; font-size:16px; width:100%; outline:none; transition:border-color .15s; }
+    .form-input:focus { border-color:rgba(239,68,68,.5); }
+    .stat-card { background:#020617; border:1px solid #1e293b; border-radius:14px; padding:18px; display:flex; gap:14px; align-items:center; }
+    .stat-icon { padding:12px; background:rgba(239,68,68,.1); border-radius:10px; color:#ef4444; font-size:1.2rem; width:48px; height:48px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.7); z-index:9999; display:flex; align-items:center; justify-content:center; padding:16px; }
+    .cal-day { aspect-ratio:1; border:1px solid #1e293b; border-radius:10px; padding:4px; font-size:.8rem; cursor:pointer; position:relative; transition:background .15s; min-height:46px; }
+    .cal-day:hover { background:#1e293b; }
+    .cal-day.today { border-color:#ef4444; }
+    .cal-day.has-sessions { background:rgba(239,68,68,.08); }
+    .cal-dot { width:6px; height:6px; border-radius:50%; background:#ef4444; display:inline-block; margin:1px; }
+    @keyframes slideIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+    .anim-in { animation:slideIn .2s ease; }
+    ::-webkit-scrollbar { width:4px; } ::-webkit-scrollbar-thumb { background:#334155; border-radius:4px; }
+  
+    .nav-label-short { display: none; }
+    /* ── Mobile (≤767px) ────────────────────────────────────────────────────
+       The sidebar previously stacked above the content as a full-width column,
+       so on a phone you scrolled past every nav item before reaching anything.
+       It becomes a horizontal, snapping tab strip instead. */
+    @media (max-width: 767px) {
+      body { padding-bottom: env(safe-area-inset-bottom); }
+
+      /* Sidebar → sticky horizontal tab strip */
+      #sidebar-card, #trainer-sidebar-card {
+        position: sticky; top: 56px; z-index: 30;
+        padding: 10px 10px 8px !important; margin-bottom: 2px;
+        background: rgba(15,23,42,0.95); backdrop-filter: blur(10px);
+      }
+      #sidebar-nav {
+        display: flex !important; gap: 8px; overflow-x: auto; padding-bottom: 2px;
+        scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+      }
+      #sidebar-nav::-webkit-scrollbar { display: none; }
+      #sidebar-nav .tab-btn {
+        width: auto !important; flex: 0 0 auto; white-space: nowrap;
+        scroll-snap-align: start; padding: 11px 15px; font-size: 0.83rem;
+        border: 1px solid #1e293b; min-height: 44px; /* comfortable tap target */
+      }
+      #sidebar-nav .tab-btn.active { border-color: rgba(239,68,68,0.5); }
+
+      /* Compact labels so several tabs fit the strip at once */
+      #sidebar-nav .nav-label-full { display: none; }
+      #sidebar-nav .nav-label-short { display: inline; }
+
+      /* Profile block: compact, and never pushes the tabs off-screen */
+      .sidebar-profile { padding: 10px 12px !important; margin-bottom: 10px !important; }
+      .sidebar-profile .avatar { width: 38px !important; height: 38px !important; font-size: 1rem !important; }
+
+      /* Content: no nested scroll container — let the page scroll naturally */
+      #tab-content-wrap, #tab-wrap {
+        max-height: none !important; overflow: visible !important;
+      }
+      #tab-content, #tab-body { padding: 16px 14px !important; }
+
+      /* Layout gaps */
+      .main-shell { gap: 12px !important; }
+      main { padding-left: 12px !important; padding-right: 12px !important; padding-top: 12px !important; }
+
+      /* Typography scales down a notch */
+      h2 { font-size: 1.15rem !important; }
+
+      /* Tables scroll inside their own box rather than breaking the page */
+      table { min-width: 520px; }
+      .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+      /* Full-width primary actions are far easier to hit */
+      .btn-primary { width: 100%; min-height: 48px; }
+
+      /* Cards breathe less on a narrow screen */
+      .card { border-radius: 14px; }
+    }
+
+    /* Respect users who ask for less motion */
+    @media (prefers-reduced-motion: reduce) {
+      .anim-in { animation: none !important; }
+      * { transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-100">
+
+<header class="sticky top-0 z-50 border-b border-slate-900" style="background:rgba(2,6,23,.9);backdrop-filter:blur(12px);">
+  <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div style="width:40px;height:40px;background:linear-gradient(135deg,#dc2626,#e11d48);border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;letter-spacing:1px;">FM</div>
+      <div>
+        <div style="font-weight:900;color:#fff;line-height:1.1;font-size:.95rem;">FIT MANAGER</div>
+        <div style="font-size:.6rem;color:#ef4444;font-weight:800;letter-spacing:.2em;">ტრენერის პანელი</div>
+      </div>
+    </div>
+    <div id="header-user" class="flex items-center gap-3"></div>
+  </div>
+</header>
+
+<main id="app" class="max-w-6xl mx-auto px-4 py-6 min-h-[80vh]"></main>
+
+<footer class="py-4 border-t border-slate-900 text-center text-xs text-slate-700">
+  &copy; <span id="fyear"></span> Fit Manager &bull; ტრენერის პანელი
+</footer>
+
+<script type="module">
+import { initializeApp } from '../assets/js/demo/firebase-app.js';
+import { initializeFirestore, collection, query, where, getDocs, doc, getDoc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot } from '../assets/js/demo/firebase-firestore.js';
+
+document.getElementById('fyear').textContent = new Date().getFullYear();
+
+const firebaseConfig = {
+  apiKey:'demo-api-key', authDomain:'localhost',
+  projectId:'fit-manager-demo', storageBucket:'localhost',
+  messagingSenderId:'0', appId:'demo'
+};
+const fbApp = initializeApp(firebaseConfig);
+const db = initializeFirestore(fbApp, { experimentalForceLongPolling:true, useFetchStreams:false });
+
+// ── State ──
+let session = null;
+try { session = JSON.parse(localStorage.getItem('fh_trainer_session') || 'null'); } catch(_) {}
+let trainer = null;
+let clients = [];
+let sessions = [];
+let payments = [];
+let activeTab = 'overview';
+let calMode = 'month';
+let calCursor = new Date();
+let clientsUnsub = null, sessionsUnsub = null, paymentsUnsub = null;
+
+const SUB_NAMES = { '12visits':'12 ვარჯიში', single_visit:'1 ვიზიტი', morning:'დილის (09-16)', unlimited:'ულიმიტო', other:'სხვა' };
+function subName(t){ return SUB_NAMES[t] || t || '—'; }
+const MONTHS = ['იანვარი','თებერვალი','მარტი','აპრილი','მაისი','ივნისი','ივლისი','აგვისტო','სექტემბერი','ოქტომბერი','ნოემბერი','დეკემბერი'];
+const WEEKDAYS = ['ორშ','სამ','ოთხ','ხუთ','პარ','შაბ','კვი'];
+
+async function sha256Hex(text){
+  const data = new TextEncoder().encode(text);
+  const buf = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+function formatD(iso){ if(!iso) return '—'; const d=new Date(iso); return `${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}.${d.getFullYear()}`; }
+function showToast(msg, type='success'){ const t=document.createElement('div'); t.textContent=msg; t.style.cssText=`position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:${type==='error'?'#dc2626':'#16a34a'};color:#fff;padding:10px 20px;border-radius:12px;font-weight:700;font-size:.85rem;z-index:9999;box-shadow:0 4px 16px rgba(0,0,0,0.3);`; document.body.appendChild(t); setTimeout(()=>t.remove(),3000); }
+function ymd(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function curMonthKey(){ const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; }
+function effectiveStatus(m){
+  if(!m) return 'expired';
+  if(m.status==='active'){
+    if((m.remainingVisits!=null && m.remainingVisits<=0) || (m.subscriptionEndDate && new Date()>new Date(m.subscriptionEndDate))) return 'expired';
+  }
+  return m.status || 'expired';
+}
+
+// ── Entry ──
+if(!session) renderLogin(); else startDashboard();
+
+// ── Login ──
+function renderLogin(){
+  stopListeners();
+  document.getElementById('header-user').innerHTML='';
+  document.getElementById('app').innerHTML = `
+    <div class="flex justify-center items-center py-12">
+      <div class="w-full max-w-md card p-7 relative overflow-hidden anim-in">
+        <div style="position:absolute;top:0;left:25%;right:25%;height:2px;background:linear-gradient(90deg,#dc2626,#e11d48);"></div>
+        <div class="text-center mb-8">
+          <div style="width:56px;height:56px;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.25);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;"><i class="fas fa-dumbbell" style="color:#ef4444;font-size:1.3rem;"></i></div>
+          <h2 style="font-size:1.4rem;font-weight:900;color:#fff;">ტრენერის პანელი</h2>
+          <p style="color:#64748b;font-size:.85rem;margin-top:6px;">შედით თქვენი იუზერით და პაროლით</p>
+        </div>
+        <div id="login-error" style="display:none;"></div>
+        <form id="login-form" class="space-y-5">
+          <div>
+            <label style="display:block;font-size:.7rem;font-weight:800;text-transform:uppercase;color:#64748b;margin-bottom:8px;">იუზერი</label>
+            <input id="l-user" type="text" required placeholder="username" class="form-input" autocomplete="username">
+          </div>
+          <div>
+            <label style="display:block;font-size:.7rem;font-weight:800;text-transform:uppercase;color:#64748b;margin-bottom:8px;">პაროლი</label>
+            <div style="position:relative;">
+              <input id="l-pass" type="password" required placeholder="••••••••" class="form-input" autocomplete="current-password">
+              <button type="button" onclick="window.togglePwVisibility('l-pass', this)" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:#475569;cursor:pointer;padding:4px;font-size:0.85rem;z-index:1;"><i class="fas fa-eye"></i></button>
+            </div>
+          </div>
+          <button type="submit" class="btn-primary w-full" id="login-btn">შესვლა</button>
+        </form>
+      </div>
+    </div>`;
+  document.getElementById('login-form').addEventListener('submit', async e=>{
+    e.preventDefault();
+    const username = document.getElementById('l-user').value.trim().toLowerCase();
+    const pass = document.getElementById('l-pass').value;
+    const btn = document.getElementById('login-btn');
+    btn.disabled=true; btn.textContent='მიმდინარეობს...';
+    try {
+      const snap = await getDocs(query(collection(db,'trainers'), where('username','==',username)));
+      if(snap.empty){ showLoginErr('იუზერი ან პაროლი არასწორია'); return; }
+      const hash = await sha256Hex(pass);
+      let found=null;
+      snap.forEach(d=>{ const t=d.data(); if(t.passwordHash===hash && (t.status||'active')!=='disabled') found={id:d.id,...t}; });
+      if(!found){ showLoginErr('იუზერი ან პაროლი არასწორია'); return; }
+      session = { trainerId:found.id, username:found.username, firstName:found.firstName, lastName:found.lastName, ts:Date.now() };
+      localStorage.setItem('fh_trainer_session', JSON.stringify(session));
+      startDashboard();
+    } catch(err){ console.error(err); showLoginErr('კავშირის შეცდომა'); }
+    finally { btn.disabled=false; btn.textContent='შესვლა'; }
+  });
+  function showLoginErr(msg){
+    const el=document.getElementById('login-error');
+    el.style.display='flex'; el.style.cssText='display:flex;gap:8px;align-items:center;margin-bottom:20px;padding:14px;border-radius:12px;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);color:#f87171;font-weight:700;font-size:.85rem;';
+    el.innerHTML=`<i class="fas fa-exclamation-circle"></i> ${msg}`;
+    document.getElementById('login-btn').disabled=false; document.getElementById('login-btn').textContent='შესვლა';
+  }
+}
+
+// ── Dashboard ──
+async function startDashboard(){
+  renderShell();
+  await loadData();
+  renderTab();
+}
+
+function renderShell(){
+  const fn = trainer?.firstName || session?.firstName || '';
+  const ln = trainer?.lastName || session?.lastName || '';
+  document.getElementById('header-user').innerHTML = `
+    <span class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-bold text-slate-300" style="background:rgba(15,23,42,.7);border:1px solid #1e293b;">
+      <i class="fas fa-dumbbell" style="color:#ef4444;font-size:.8rem;"></i> ${fn} ${ln}
+    </span>
+    <button onclick="trLogout()" style="display:flex;align-items:center;gap:6px;padding:7px 14px;background:rgba(159,18,57,.2);border:1px solid rgba(159,18,57,.3);border-radius:10px;color:#f87171;font-size:.78rem;font-weight:800;cursor:pointer;">
+      <i class="fas fa-sign-out-alt"></i> გასვლა
+    </button>`;
+  document.getElementById('app').innerHTML = `
+    <div class="main-shell flex flex-col md:flex-row gap-6 items-start">
+      <div id="trainer-sidebar-card" class="w-full md:w-72 card p-4 flex-shrink-0">
+        <div class="sidebar-profile flex items-center gap-3 mb-5 p-4 rounded-xl" style="background:#020617;">
+          <div class="avatar" style="width:48px;height:48px;background:rgba(239,68,68,.1);color:#ef4444;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.2rem;flex-shrink:0;">${(fn||'?').charAt(0)}</div>
+          <div>
+            <div style="font-weight:900;color:#fff;font-size:.95rem;">${fn} ${ln}</div>
+            <div style="font-size:.7rem;color:#64748b;margin-top:2px;">${trainer?.specialization||'ტრენერი'}</div>
+          </div>
+        </div>
+        <nav id="sidebar-nav" class="space-y-1">
+          ${navItem('overview','fas fa-chart-pie','დეშბორდი','დეშბორდი')}
+          ${navItem('clients','fas fa-users','ჩემი კლიენტები','კლიენტები')}
+          ${navItem('calendar','fas fa-calendar-days','კალენდარი','კალენდარი')}
+          ${navItem('payments','fas fa-money-bill-wave','გადახდები','გადახდები')}
+          ${navItem('settings','fas fa-lock','პაროლის შეცვლა','პაროლი')}
+        </nav>
+      </div>
+      <div class="flex-1 w-full card" style="overflow-y:auto;max-height:calc(100vh - 120px);" id="tab-wrap">
+        <div id="tab-content" style="padding:20px 24px;"></div>
+      </div>
+    </div>`;
+  document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
+}
+function navItem(tab,icon,label,shortLabel){
+  // Short form for the mobile tab strip; long labels only fit ~1.5 per screen.
+  return `<button class="tab-btn${activeTab===tab?' active':''}" data-tab="${tab}"><i class="${icon}" style="width:16px;text-align:center;"></i><span class="nav-label-full">${label}</span><span class="nav-label-short">${shortLabel||label}</span></button>`; }
+function setTab(tab){ activeTab=tab; document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab)); renderTab(); }
+
+// ── Data ──
+async function loadData(){
+  if(!session?.trainerId){ trLogout(); return; }
+  stopListeners();
+  // trainer doc
+  onSnapshot(doc(db,'trainers',session.trainerId), snap=>{
+    if(!snap.exists()){ trLogout(); return; } trainer={id:snap.id,...snap.data()};
+  }, ()=>{});
+  // clients (members with this trainer)
+  clientsUnsub = onSnapshot(query(collection(db,'members'), where('trainerId','==',session.trainerId)), snap=>{
+    clients = snap.docs.map(d=>({id:d.id,...d.data()})).filter(m=>m.trainerServiceEnabled);
+    if(['overview','clients','payments','calendar'].includes(activeTab)) renderTab();
+  }, ()=>loadClientsFallback());
+  // sessions
+  sessionsUnsub = onSnapshot(query(collection(db,'training_sessions'), where('trainerId','==',session.trainerId)), snap=>{
+    sessions = snap.docs.map(d=>({id:d.id,...d.data()}));
+    if(['overview','calendar'].includes(activeTab)) renderTab();
+  }, ()=>{});
+  // payments
+  paymentsUnsub = onSnapshot(query(collection(db,'trainer_payments'), where('trainerId','==',session.trainerId)), snap=>{
+    payments = snap.docs.map(d=>({id:d.id,...d.data()}));
+    if(['overview','payments'].includes(activeTab)) renderTab();
+  }, ()=>{});
+}
+async function loadClientsFallback(){
+  try {
+    const pid='fit-manager-demo';
+    const body={ structuredQuery:{ from:[{collectionId:'members'}], where:{ fieldFilter:{ field:{fieldPath:'trainerId'}, op:'EQUAL', value:{stringValue:session.trainerId} } }, limit:500 } };
+    const r=await fetch(`https://firestore.googleapis.com/v1/projects/${pid}/databases/(default)/documents:runQuery`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!r.ok) return; const res=await r.json();
+    clients=(res||[]).filter(x=>x.document).map(x=>{const f=x.document.fields||{};return {id:x.document.name.split('/').pop(),...Object.fromEntries(Object.entries(f).map(([k,v])=>[k,Object.values(v)[0]]))};}).filter(m=>m.trainerServiceEnabled);
+    renderTab();
+  } catch(_){}
+}
+function stopListeners(){ [clientsUnsub,sessionsUnsub,paymentsUnsub].forEach(u=>u&&u()); clientsUnsub=sessionsUnsub=paymentsUnsub=null; }
+
+// ── Render tab dispatcher ──
+function renderTab(){
+  const el=document.getElementById('tab-content'); if(!el) return;
+  if(activeTab==='overview') el.innerHTML=renderOverview();
+  else if(activeTab==='clients') el.innerHTML=renderClients();
+  else if(activeTab==='calendar') el.innerHTML=renderCalendar();
+  else if(activeTab==='payments') el.innerHTML=renderPayments();
+  else if(activeTab==='settings') el.innerHTML=renderSettings();
+  bindTabEvents();
+}
+
+// ── Overview ──
+function renderOverview(){
+  const today=ymd(new Date());
+  const todaySessions=sessions.filter(s=>s.sessionDate===today).length;
+  const now=new Date(); const weekStart=new Date(now); weekStart.setDate(now.getDate()-((now.getDay()+6)%7)); weekStart.setHours(0,0,0,0);
+  const weekEnd=new Date(weekStart); weekEnd.setDate(weekStart.getDate()+7);
+  const weekSessions=sessions.filter(s=>{const d=new Date(s.sessionDate);return d>=weekStart&&d<weekEnd;}).length;
+  const mk=curMonthKey();
+  const newThisMonth=clients.filter(c=>(c.createdAt||'').slice(0,7)===mk).length;
+  const unpaid=clients.filter(c=>effectiveStatus(c)==='active' && !isPaidThisMonth(c.id)).length;
+  return `
+    <div class="space-y-6 anim-in">
+      <div style="border-bottom:1px solid #1e293b;padding-bottom:16px;">
+        <h2 style="font-size:1.4rem;font-weight:900;color:#fff;">დეშბორდი</h2>
+        <p style="color:#64748b;font-size:.85rem;margin-top:4px;">თქვენი მიმდინარე სტატისტიკა</p>
+      </div>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        ${statCard('fas fa-users', clients.length, 'სულ კლიენტი')}
+        ${statCard('fas fa-calendar-day', todaySessions, 'დღეს ვარჯიში')}
+        ${statCard('fas fa-calendar-week', weekSessions, 'კვირაში ვარჯიში')}
+        ${statCard('fas fa-user-plus', newThisMonth, 'ახალი ამ თვეში')}
+      </div>
+      ${unpaid>0?`<div style="padding:16px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.25);border-radius:12px;display:flex;align-items:center;gap:12px;">
+        <i class="fas fa-exclamation-circle" style="color:#f87171;font-size:1.3rem;"></i>
+        <div><span style="font-weight:800;color:#f87171;font-size:1.1rem;">გადაუხდელი კლიენტები — ${unpaid}</span>
+        <p style="font-size:.8rem;color:#f87171;opacity:.8;">ნახეთ "გადახდები" სექციაში</p></div>
+      </div>`:''}
+      <div>
+        <h3 style="font-size:.8rem;font-weight:800;text-transform:uppercase;color:#64748b;margin-bottom:12px;">დღევანდელი ვარჯიშები</h3>
+        ${renderDaySessions(today, false)}
+      </div>
+    </div>`;
+}
+function statCard(icon,val,label){ return `<div class="stat-card"><div class="stat-icon"><i class="${icon}"></i></div><div><div style="font-size:1.6rem;font-weight:900;color:#fff;line-height:1;">${val}</div><div style="font-size:.72rem;color:#64748b;margin-top:4px;">${label}</div></div></div>`; }
+
+// ── Clients ──
+function renderClients(){
+  return `
+    <div class="space-y-5 anim-in">
+      <div style="border-bottom:1px solid #1e293b;padding-bottom:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+        <div><h2 style="font-size:1.4rem;font-weight:900;color:#fff;">ჩემი კლიენტები</h2>
+        <p style="color:#64748b;font-size:.85rem;margin-top:4px;">${clients.length} კლიენტი</p></div>
+        <input type="text" id="client-search" placeholder="ძიება..." class="form-input" style="max-width:240px;" oninput="renderClientList()">
+      </div>
+      <div id="client-list">${renderClientList(true)}</div>
+    </div>`;
+}
+window.renderClientList = function(returnHtml){
+  const q=(document.getElementById('client-search')?.value||'').toLowerCase();
+  const filtered=clients.filter(c=>!q || `${c.firstName} ${c.lastName} ${c.phone||''}`.toLowerCase().includes(q));
+  const html = filtered.length===0
+    ? `<div style="text-align:center;padding:40px;color:#475569;"><i class="fas fa-users" style="font-size:2.5rem;margin-bottom:12px;display:block;"></i>კლიენტები არ მოიძებნა</div>`
+    : `<div class="space-y-3">${filtered.map(c=>{
+        const st=effectiveStatus(c);
+        const badge=st==='active'?'<span class="badge-active">აქტიური</span>':st==='paused'?'<span class="badge-paused">შეჩერებული</span>':'<span class="badge-expired">ვადაგასული</span>';
+        return `<div style="background:#020617;border:1px solid #1e293b;border-radius:12px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            ${c.memberCode?`<span style="padding:2px 9px;border-radius:9999px;background:rgba(59,130,246,0.15);border:1px solid rgba(59,130,246,0.4);color:#60a5fa;font-weight:900;font-size:0.9rem;letter-spacing:0.05em;"><i class="fas fa-id-card" style="font-size:0.72rem;"></i> ${c.memberCode}</span>`:''}
+            <span style="font-weight:800;color:#e2e8f0;">${c.firstName} ${c.lastName}</span></div>
+          <div style="font-size:.78rem;color:#64748b;margin-top:3px;"><i class="fas fa-phone" style="font-size:.7rem;"></i> ${c.phone||'—'} &bull; ${subName(c.subscriptionType)}</div></div>
+          <div style="text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:6px;"><div>${badge}</div><div style="font-size:.72rem;color:#64748b;">ვადა: ${formatD(c.subscriptionEndDate)}</div>
+          <button onclick="removeClientFromTrainer('${c.id}')" style="background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.3);color:#f87171;padding:4px 10px;border-radius:8px;font-size:.7rem;font-weight:700;cursor:pointer;"><i class="fas fa-user-minus"></i> ამოშლა</button></div>
+        </div>`;}).join('')}</div>`;
+  if(returnHtml) return html;
+  document.getElementById('client-list').innerHTML=html;
+};
+
+// ── Calendar ──
+function renderCalendar(){
+  return `
+    <div class="space-y-5 anim-in">
+      <div style="border-bottom:1px solid #1e293b;padding-bottom:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+        <div><h2 style="font-size:1.4rem;font-weight:900;color:#fff;">კალენდარი</h2>
+        <p style="color:#64748b;font-size:.85rem;margin-top:4px;">ვარჯიშის სეანსების მართვა</p></div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <div style="display:flex;background:#020617;border:1px solid #1e293b;border-radius:10px;padding:3px;">
+            <button onclick="setCalMode('day')" style="padding:6px 10px;border:none;border-radius:8px;font-size:.78rem;font-weight:700;cursor:pointer;background:${calMode==='day'?'#ef4444':'transparent'};color:${calMode==='day'?'#fff':'#94a3b8'};">დღე</button>
+            <button onclick="setCalMode('week')" style="padding:6px 10px;border:none;border-radius:8px;font-size:.78rem;font-weight:700;cursor:pointer;background:${calMode==='week'?'#ef4444':'transparent'};color:${calMode==='week'?'#fff':'#94a3b8'};">კვირა</button>
+            <button onclick="setCalMode('month')" style="padding:6px 10px;border:none;border-radius:8px;font-size:.78rem;font-weight:700;cursor:pointer;background:${calMode==='month'?'#ef4444':'transparent'};color:${calMode==='month'?'#fff':'#94a3b8'};">თვე</button>
+          </div>
+          <button class="btn-primary" style="padding:8px 14px;font-size:.82rem;" onclick="openSessionModal()"><i class="fas fa-plus"></i> სეანსი</button>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <button onclick="calNav(-1)" style="background:#1e293b;border:none;color:#e2e8f0;width:36px;height:36px;border-radius:10px;cursor:pointer;"><i class="fas fa-chevron-left"></i></button>
+        <span style="font-weight:800;color:#fff;font-size:1rem;">${calMode==='month'?`${MONTHS[calCursor.getMonth()]} ${calCursor.getFullYear()}`:calMode==='day'?formatD(calCursor.toISOString()):weekLabel()}</span>
+        <button onclick="calNav(1)" style="background:#1e293b;border:none;color:#e2e8f0;width:36px;height:36px;border-radius:10px;cursor:pointer;"><i class="fas fa-chevron-right"></i></button>
+      </div>
+      ${calMode==='month'?renderMonthGrid():calMode==='day'?renderDayView():renderWeekView()}
+    </div>`;
+}
+function weekLabel(){ const {start,end}=weekRange(); return `${formatD(start.toISOString())} - ${formatD(end.toISOString())}`; }
+function weekRange(){ const s=new Date(calCursor); s.setDate(calCursor.getDate()-((calCursor.getDay()+6)%7)); s.setHours(0,0,0,0); const e=new Date(s); e.setDate(s.getDate()+6); return {start:s,end:e}; }
+function renderMonthGrid(){
+  const y=calCursor.getFullYear(), mo=calCursor.getMonth();
+  const first=new Date(y,mo,1); const startOffset=(first.getDay()+6)%7;
+  const daysInMonth=new Date(y,mo+1,0).getDate();
+  const today=ymd(new Date());
+  let cells='';
+  for(let i=0;i<startOffset;i++) cells+=`<div></div>`;
+  for(let d=1;d<=daysInMonth;d++){
+    const ds=`${y}-${String(mo+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const daySessions=sessions.filter(s=>s.sessionDate===ds);
+    cells+=`<div class="cal-day ${ds===today?'today':''} ${daySessions.length?'has-sessions':''}" onclick="openDay('${ds}')">
+      <div style="font-weight:700;color:${ds===today?'#ef4444':'#e2e8f0'};">${d}</div>
+      <div style="position:absolute;bottom:4px;left:4px;right:4px;text-align:center;">${daySessions.slice(0,4).map(()=>'<span class="cal-dot"></span>').join('')}</div>
+    </div>`;
+  }
+  return `<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;">
+    ${WEEKDAYS.map(w=>`<div style="text-align:center;font-size:.7rem;font-weight:800;color:#64748b;padding-bottom:4px;">${w}</div>`).join('')}
+    ${cells}
+  </div>
+  <div id="day-detail" style="margin-top:16px;"></div>`;
+}
+function renderWeekView(){
+  const {start}=weekRange();
+  let html='<div class="space-y-3">';
+  for(let i=0;i<7;i++){
+    const d=new Date(start); d.setDate(start.getDate()+i); const ds=ymd(d);
+    const isToday=ds===ymd(new Date());
+    html+=`<div style="background:#020617;border:1px solid ${isToday?'#ef4444':'#1e293b'};border-radius:12px;padding:12px 16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span style="font-weight:800;color:${isToday?'#ef4444':'#e2e8f0'};">${WEEKDAYS[i]} ${formatD(d.toISOString())}</span>
+        <button onclick="openSessionModal(null,'${ds}')" style="background:#1e293b;border:none;color:#94a3b8;padding:4px 10px;border-radius:8px;font-size:.72rem;cursor:pointer;"><i class="fas fa-plus"></i></button>
+      </div>
+      ${renderDaySessions(ds, true)}
+    </div>`;
+  }
+  return html+'</div>';
+}
+function renderDaySessions(ds, compact){
+  const list=sessions.filter(s=>s.sessionDate===ds).sort((a,b)=>(a.startTime||'').localeCompare(b.startTime||''));
+  if(list.length===0) return `<div style="color:#475569;font-size:.82rem;${compact?'':'text-align:center;padding:24px;'}">ვარჯიში არ არის</div>`;
+  return `<div class="space-y-2">${list.map(s=>`
+    <div style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+      <div><div style="font-weight:700;color:#e2e8f0;font-size:.85rem;">${s.startTime||''}${s.endTime?'–'+s.endTime:''} &bull; ${s.sessionType||'ვარჯიში'}</div>
+      <div style="font-size:.75rem;color:#94a3b8;margin-top:2px;"><i class="fas fa-user" style="font-size:.7rem;"></i> ${s.clientName||'—'}${s.notes?' &bull; '+s.notes:''}</div></div>
+      <div style="display:flex;gap:6px;flex-shrink:0;">
+        <button onclick="openSessionModal('${s.id}')" style="background:#1e293b;border:none;color:#60a5fa;width:30px;height:30px;border-radius:8px;cursor:pointer;"><i class="fas fa-pen" style="font-size:.72rem;"></i></button>
+        <button onclick="deleteSession('${s.id}')" style="background:#1e293b;border:none;color:#f87171;width:30px;height:30px;border-radius:8px;cursor:pointer;"><i class="fas fa-trash" style="font-size:.72rem;"></i></button>
+      </div>
+    </div>`).join('')}</div>`;
+}
+window.setCalMode=function(m){ calMode=m; renderTab(); };
+window.calNav=function(dir){
+  if(calMode==='month') calCursor.setMonth(calCursor.getMonth()+dir);
+  else if(calMode==='day') calCursor.setDate(calCursor.getDate()+dir);
+  else calCursor.setDate(calCursor.getDate()+dir*7);
+  renderTab();
+};
+function renderDayView(){
+  const ds=ymd(calCursor);
+  return `<div style="background:#020617;border:1px solid #1e293b;border-radius:14px;padding:16px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <span style="font-weight:800;color:${ds===ymd(new Date())?'#ef4444':'#e2e8f0'};">${WEEKDAYS[(calCursor.getDay()+6)%7]} — ${formatD(calCursor.toISOString())}</span>
+      <button onclick="openSessionModal(null,'${ds}')" class="btn-primary" style="padding:7px 14px;font-size:.78rem;"><i class="fas fa-plus"></i> სეანსი</button>
+    </div>
+    ${renderDaySessions(ds,false)}
+  </div>`;
+}
+window.removeClientFromTrainer = async function(memberId) {
+  if(!confirm('კლიენტს ამოვხსნათ ტრენერი?')) return;
+  try {
+    await updateDoc(doc(db,'members',memberId),{ trainerId:null, trainerServiceEnabled:false });
+    clients = clients.filter(c=>c.id!==memberId);
+    showToast('კლიენტი ამოხსნილია');
+    renderTab();
+  } catch(e){ console.error(e); showToast('შეცდომა','error'); }
+};
+window.openDay=function(ds){
+  const el=document.getElementById('day-detail'); if(!el) return;
+  el.innerHTML=`<div style="background:#020617;border:1px solid #1e293b;border-radius:12px;padding:14px 16px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <span style="font-weight:800;color:#fff;">${formatD(ds)}</span>
+      <button onclick="openSessionModal(null,'${ds}')" class="btn-primary" style="padding:6px 12px;font-size:.78rem;"><i class="fas fa-plus"></i> სეანსი</button>
+    </div>${renderDaySessions(ds,true)}</div>`;
+};
+
+// ── Session modal ──
+window.openSessionModal=function(sessionId,presetDate){
+  const s = sessionId ? sessions.find(x=>x.id===sessionId) : null;
+  const clientOpts = clients.map(c=>`<option value="${c.id}" ${s?.clientId===c.id?'selected':''}>${c.firstName} ${c.lastName}</option>`).join('');
+  const wrap=document.createElement('div'); wrap.className='modal-overlay'; wrap.id='session-modal';
+  wrap.innerHTML=`<div class="card anim-in" style="max-width:460px;width:100%;padding:24px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
+      <h3 style="font-weight:900;color:#fff;font-size:1.1rem;">${s?'სეანსის რედაქტირება':'ახალი სეანსი'}</h3>
+      <button onclick="closeSessionModal()" style="background:none;border:none;color:#64748b;font-size:1.3rem;cursor:pointer;">×</button>
+    </div>
+    <div class="space-y-3">
+      <div><label style="font-size:.72rem;font-weight:700;color:#64748b;display:block;margin-bottom:5px;">კლიენტი</label>
+        <select id="s-client" class="form-input"><option value="">— აირჩიეთ —</option>${clientOpts}</select></div>
+      <div><label style="font-size:.72rem;font-weight:700;color:#64748b;display:block;margin-bottom:5px;">თარიღი</label>
+        <input id="s-date" type="date" class="form-input" value="${s?.sessionDate||presetDate||ymd(new Date())}"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div><label style="font-size:.72rem;font-weight:700;color:#64748b;display:block;margin-bottom:5px;">დაწყება</label>
+          <input id="s-start" type="time" class="form-input" value="${s?.startTime||'18:00'}"></div>
+        <div><label style="font-size:.72rem;font-weight:700;color:#64748b;display:block;margin-bottom:5px;">დასრულება</label>
+          <input id="s-end" type="time" class="form-input" value="${s?.endTime||'19:00'}"></div>
+      </div>
+      <div><label style="font-size:.72rem;font-weight:700;color:#64748b;display:block;margin-bottom:5px;">ვარჯიშის ტიპი</label>
+        <input id="s-type" type="text" class="form-input" placeholder="მაგ: ზურგის ვარჯიში, კარდიო" value="${s?.sessionType||''}"></div>
+      <div><label style="font-size:.72rem;font-weight:700;color:#64748b;display:block;margin-bottom:5px;">შენიშვნა</label>
+        <textarea id="s-notes" class="form-input" rows="2">${s?.notes||''}</textarea></div>
+      <div id="s-err" style="color:#f87171;font-size:.8rem;"></div>
+      <button class="btn-primary w-full" onclick="saveSession('${sessionId||''}')">${s?'განახლება':'დამატება'}</button>
+    </div>
+  </div>`;
+  wrap.addEventListener('click',e=>{if(e.target===wrap)closeSessionModal();});
+  document.body.appendChild(wrap);
+};
+window.closeSessionModal=function(){ document.getElementById('session-modal')?.remove(); };
+window.saveSession=async function(sessionId){
+  const clientId=document.getElementById('s-client').value;
+  const sessionDate=document.getElementById('s-date').value;
+  const startTime=document.getElementById('s-start').value;
+  const endTime=document.getElementById('s-end').value;
+  const sessionType=document.getElementById('s-type').value.trim();
+  const notes=document.getElementById('s-notes').value.trim();
+  const err=document.getElementById('s-err');
+  if(!clientId||!sessionDate||!startTime){ err.textContent='კლიენტი, თარიღი და დრო სავალდებულოა'; return; }
+  const client=clients.find(c=>c.id===clientId);
+  const payload={ trainerId:session.trainerId, trainerName:`${session.firstName||''} ${session.lastName||''}`.trim(), clientId, clientName:client?`${client.firstName} ${client.lastName}`:'',
+    sessionDate, startTime, endTime, sessionType:sessionType||'ვარჯიში', notes, updatedAt:new Date().toISOString() };
+  try{
+    if(sessionId){ await updateDoc(doc(db,'training_sessions',sessionId),payload); }
+    else { payload.createdAt=new Date().toISOString(); await addDoc(collection(db,'training_sessions'),payload); }
+    closeSessionModal(); renderTab();
+  }catch(e){ console.error(e); err.textContent='შენახვა ვერ მოხერხდა'; }
+};
+window.deleteSession=async function(id){
+  if(!confirm('წავშალოთ ეს სეანსი?')) return;
+  try{ await deleteDoc(doc(db,'training_sessions',id)); renderTab(); }catch(e){ console.error(e); }
+};
+
+// ── Payments ──
+function isPaidThisMonth(clientId){
+  const mk=curMonthKey();
+  return payments.some(p=>p.clientId===clientId && p.paymentMonth===mk && p.status==='paid');
+}
+function renderPayments(){
+  const mk=curMonthKey();
+  const active=clients.filter(c=>effectiveStatus(c)==='active');
+  const unpaidList=active.filter(c=>!isPaidThisMonth(c.id));
+  const sortedHistory=[...payments].filter(p=>p.status==='paid').sort((a,b)=>(b.paymentDate||'').localeCompare(a.paymentDate||''));
+  const totalThisMonth=payments.filter(p=>p.paymentMonth===mk&&p.status==='paid').reduce((s,p)=>s+(Number(p.amount)||0),0);
+  return `
+    <div class="space-y-6 anim-in">
+      <div style="border-bottom:1px solid #1e293b;padding-bottom:16px;">
+        <h2 style="font-size:1.4rem;font-weight:900;color:#fff;">გადახდები</h2>
+        <p style="color:#64748b;font-size:.85rem;margin-top:4px;">პრივატული — ჩანს მხოლოდ თქვენთვის</p>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        ${statCard('fas fa-coins', totalThisMonth+'₾', 'ამ თვის შემოსავალი')}
+        ${statCard('fas fa-exclamation-triangle', unpaidList.length, 'გადაუხდელი')}
+      </div>
+      <div>
+        <h3 style="font-size:.8rem;font-weight:800;text-transform:uppercase;color:#64748b;margin-bottom:12px;">კლიენტები — ${MONTHS[new Date().getMonth()]}</h3>
+        <div class="space-y-2">
+          ${active.length===0?'<div style="color:#475569;padding:20px;text-align:center;">აქტიური კლიენტი არ არის</div>':active.map(c=>{
+            const paid=isPaidThisMonth(c.id);
+            return `<div style="background:#020617;border:1px solid ${paid?'#1e293b':'rgba(239,68,68,.3)'};border-radius:12px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+              <div><div style="font-weight:700;color:${paid?'#e2e8f0':'#f87171'};">${c.firstName} ${c.lastName}</div>
+              <div style="font-size:.75rem;color:#64748b;margin-top:2px;">${c.phone||'—'}</div></div>
+              <div style="display:flex;align-items:center;gap:10px;">
+                ${paid?'<span class="badge-active">✅ გადახდილია</span>':'<span class="badge-expired">❌ გადაუხდელი</span>'}
+                <button class="btn-primary" style="padding:6px 12px;font-size:.75rem;" onclick="openPaymentModal('${c.id}')"><i class="fas fa-plus"></i> გადახდა</button>
+              </div>
+            </div>`;}).join('')}
+        </div>
+      </div>
+      <div>
+        <h3 style="font-size:.8rem;font-weight:800;text-transform:uppercase;color:#64748b;margin-bottom:12px;">გადახდების ისტორია</h3>
+        ${sortedHistory.length===0?'<div style="color:#475569;padding:20px;text-align:center;">ისტორია ცარიელია</div>':`
+        <div style="overflow-x:auto;border:1px solid #1e293b;border-radius:12px;">
+          <table style="width:100%;border-collapse:collapse;font-size:.85rem;">
+            <thead><tr style="background:#020617;">
+              <th style="padding:10px 14px;text-align:left;color:#64748b;font-size:.7rem;text-transform:uppercase;">კლიენტი</th>
+              <th style="padding:10px 14px;text-align:left;color:#64748b;font-size:.7rem;text-transform:uppercase;">თვე</th>
+              <th style="padding:10px 14px;text-align:left;color:#64748b;font-size:.7rem;text-transform:uppercase;">თანხა</th>
+              <th style="padding:10px 14px;text-align:left;color:#64748b;font-size:.7rem;text-transform:uppercase;">თარიღი</th>
+              <th style="padding:10px 14px;"></th>
+            </tr></thead>
+            <tbody>${sortedHistory.map(p=>`<tr style="border-top:1px solid #1e293b;">
+              <td style="padding:10px 14px;color:#e2e8f0;font-weight:600;">${p.clientName||'—'}</td>
+              <td style="padding:10px 14px;color:#94a3b8;">${p.paymentMonth||'—'}</td>
+              <td style="padding:10px 14px;color:#34d399;font-weight:700;">${p.amount}₾</td>
+              <td style="padding:10px 14px;color:#64748b;">${formatD(p.paymentDate)}</td>
+              <td style="padding:10px 14px;text-align:right;"><button onclick="deletePayment('${p.id}')" style="background:none;border:none;color:#f87171;cursor:pointer;"><i class="fas fa-trash" style="font-size:.78rem;"></i></button></td>
+            </tr>`).join('')}</tbody>
+          </table>
+        </div>`}
+      </div>
+    </div>`;
+}
+window.openPaymentModal=function(clientId){
+  const client=clients.find(c=>c.id===clientId); if(!client) return;
+  const wrap=document.createElement('div'); wrap.className='modal-overlay'; wrap.id='payment-modal';
+  wrap.innerHTML=`<div class="card anim-in" style="max-width:420px;width:100%;padding:24px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
+      <h3 style="font-weight:900;color:#fff;font-size:1.1rem;">გადახდის დაფიქსირება</h3>
+      <button onclick="closePaymentModal()" style="background:none;border:none;color:#64748b;font-size:1.3rem;cursor:pointer;">×</button>
+    </div>
+    <p style="color:#94a3b8;font-size:.88rem;margin-bottom:14px;">${client.firstName} ${client.lastName}</p>
+    <div class="space-y-3">
+      <div><label style="font-size:.72rem;font-weight:700;color:#64748b;display:block;margin-bottom:5px;">თანხა (₾)</label>
+        <input id="p-amount" type="number" class="form-input" placeholder="0"></div>
+      <div><label style="font-size:.72rem;font-weight:700;color:#64748b;display:block;margin-bottom:5px;">თვე</label>
+        <input id="p-month" type="month" class="form-input" value="${curMonthKey()}"></div>
+      <div><label style="font-size:.72rem;font-weight:700;color:#64748b;display:block;margin-bottom:5px;">შენიშვნა</label>
+        <input id="p-note" type="text" class="form-input"></div>
+      <div id="p-err" style="color:#f87171;font-size:.8rem;"></div>
+      <button class="btn-primary w-full" onclick="savePayment('${clientId}')">დაფიქსირება</button>
+    </div>
+  </div>`;
+  wrap.addEventListener('click',e=>{if(e.target===wrap)closePaymentModal();});
+  document.body.appendChild(wrap);
+};
+window.closePaymentModal=function(){ document.getElementById('payment-modal')?.remove(); };
+window.savePayment=async function(clientId){
+  const amount=Number(document.getElementById('p-amount').value);
+  const paymentMonth=document.getElementById('p-month').value;
+  const note=document.getElementById('p-note').value.trim();
+  const err=document.getElementById('p-err');
+  if(!amount||!paymentMonth){ err.textContent='თანხა და თვე სავალდებულოა'; return; }
+  const client=clients.find(c=>c.id===clientId);
+  try{
+    await addDoc(collection(db,'trainer_payments'),{
+      trainerId:session.trainerId, trainerName:`${session.firstName||''} ${session.lastName||''}`.trim(), clientId, clientName:client?`${client.firstName} ${client.lastName}`:'',
+      amount, paymentMonth, paymentDate:new Date().toISOString(), status:'paid', note,
+      createdAt:new Date().toISOString(), updatedAt:new Date().toISOString()
+    });
+    closePaymentModal(); renderTab();
+  }catch(e){ console.error(e); err.textContent='შენახვა ვერ მოხერხდა'; }
+};
+window.deletePayment=async function(id){
+  if(!confirm('წავშალოთ ეს გადახდა?')) return;
+  try{ await deleteDoc(doc(db,'trainer_payments',id)); renderTab(); }catch(e){ console.error(e); }
+};
+
+function bindTabEvents(){}
+
+function renderSettings(){
+  return `
+    <div class="space-y-5 anim-in">
+      <div style="border-bottom:1px solid #1e293b;padding-bottom:16px;">
+        <h2 style="font-size:1.4rem;font-weight:900;color:#fff;">პაროლის შეცვლა</h2>
+        <p style="color:#64748b;font-size:.85rem;margin-top:4px;">შეცვალეთ თქვენი ანგარიშის პაროლი</p>
+      </div>
+      <div id="pw-msg"></div>
+      <div style="max-width:420px;" class="space-y-4">
+        <div>
+          <label style="display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:#64748b;margin-bottom:6px;">მიმდინარე პაროლი</label>
+          <div style="position:relative;">
+            <i class="fas fa-lock" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#475569;font-size:.8rem;"></i>
+            <input id="pw-cur" type="password" placeholder="••••••••••" class="form-input" style="padding-left:36px;">
+            <button type="button" onclick="window.togglePwVisibility('pw-cur', this)" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:#475569;cursor:pointer;padding:4px;font-size:0.85rem;z-index:1;"><i class="fas fa-eye"></i></button>
+          </div>
+        </div>
+        <div>
+          <label style="display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:#64748b;margin-bottom:6px;">ახალი პაროლი</label>
+          <div style="position:relative;">
+            <i class="fas fa-key" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#475569;font-size:.8rem;"></i>
+            <input id="pw-new" type="password" placeholder="••••••••••" class="form-input" style="padding-left:36px;">
+            <button type="button" onclick="window.togglePwVisibility('pw-new', this)" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:#475569;cursor:pointer;padding:4px;font-size:0.85rem;z-index:1;"><i class="fas fa-eye"></i></button>
+          </div>
+        </div>
+        <div>
+          <label style="display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:#64748b;margin-bottom:6px;">გაიმეორეთ ახალი პაროლი</label>
+          <div style="position:relative;">
+            <i class="fas fa-key" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#475569;font-size:.8rem;"></i>
+            <input id="pw-conf" type="password" placeholder="••••••••••" class="form-input" style="padding-left:36px;">
+            <button type="button" onclick="window.togglePwVisibility('pw-conf', this)" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:#475569;cursor:pointer;padding:4px;font-size:0.85rem;z-index:1;"><i class="fas fa-eye"></i></button>
+          </div>
+        </div>
+        <button onclick="changeTrainerPassword()" style="display:inline-flex;align-items:center;gap:8px;padding:11px 22px;background:linear-gradient(135deg,#dc2626,#e11d48);color:#fff;border:none;border-radius:12px;font-weight:800;font-size:.88rem;cursor:pointer;" id="pw-btn">
+          <i class="fas fa-save"></i> პაროლის განახლება
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+async function changeTrainerPassword(){
+  const cur=document.getElementById('pw-cur')?.value?.trim();
+  const nw=document.getElementById('pw-new')?.value?.trim();
+  const cf=document.getElementById('pw-conf')?.value?.trim();
+  const msgEl=document.getElementById('pw-msg');
+  const btn=document.getElementById('pw-btn');
+  function showPwMsg(text,ok){
+    msgEl.innerHTML=`<div style="padding:10px 14px;border-radius:10px;font-size:.82rem;font-weight:700;margin-bottom:12px;background:${ok?'rgba(16,185,129,.1)':'rgba(239,68,68,.1)'};border:1px solid ${ok?'rgba(16,185,129,.3)':'rgba(239,68,68,.3)'};color:${ok?'#34d399':'#f87171'};display:flex;gap:8px;align-items:center;"><i class="fas fa-${ok?'check-circle':'exclamation-circle'}"></i>${text}</div>`;
+  }
+  if(!cur||!nw||!cf){ showPwMsg('შეავსეთ ყველა ველი',false); return; }
+  if(nw!==cf){ showPwMsg('ახალი პაროლები არ ემთხვევა',false); return; }
+  if(nw.length<4){ showPwMsg('პაროლი ძალიან მოკლეა',false); return; }
+  btn.disabled=true; btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> მიმდინარეობს...';
+  try{
+    const tDoc=await getDoc(doc(db,'trainers',session.trainerId));
+    if(!tDoc.exists()){ showPwMsg('ტრენერი ვერ მოიძებნა',false); return; }
+    // verify current password hash
+    const curHash=await sha256(cur);
+    if(tDoc.data().passwordHash!==curHash){ showPwMsg('მიმდინარე პაროლი არასწორია',false); return; }
+    const newHash=await sha256(nw);
+    await updateDoc(doc(db,'trainers',session.trainerId),{passwordHash:newHash,updatedAt:new Date().toISOString()});
+    showPwMsg('პაროლი წარმატებით შეიცვალა! ✅',true);
+    showPasswordSuccessOverlay();
+    document.getElementById('pw-cur').value='';
+    document.getElementById('pw-new').value='';
+    document.getElementById('pw-conf').value='';
+  }catch(e){ console.error(e); showPwMsg('შეცდომა. სცადეთ ხელახლა.',false); }
+  finally{ btn.disabled=false; btn.innerHTML='<i class="fas fa-save"></i> პაროლის განახლება'; }
+}
+
+// sha256 helper (same as login)
+async function sha256(str){
+  const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+window.togglePwVisibility = function(inputId, btn) {
+  const inp = document.getElementById(inputId);
+  if (!inp) return;
+  const show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  btn.innerHTML = show ? '<i class="fas fa-eye-slash"></i>' : '<i class="fas fa-eye"></i>';
+};
+
+function showPasswordSuccessOverlay() {
+  const overlay = document.createElement('div');
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:99999;display:flex;align-items:center;justify-content:center;animation:fadeIn 0.2s ease;';
+  overlay.innerHTML = `
+    <div style="background:#0f172a;border:1px solid rgba(16,185,129,0.4);border-radius:20px;padding:32px 40px;text-align:center;max-width:360px;animation:scaleIn 0.25s ease;">
+      <div style="width:64px;height:64px;background:rgba(16,185,129,0.15);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;border:2px solid #10b981;">
+        <i class="fas fa-check" style="color:#10b981;font-size:1.5rem;"></i>
+      </div>
+      <div style="font-size:1.2rem;font-weight:900;color:#f1f5f9;margin-bottom:8px;">პაროლი განახლდა!</div>
+      <div style="color:#94a3b8;font-size:0.88rem;margin-bottom:20px;">პაროლი წარმატებით შეიცვალა.</div>
+      <button onclick="this.closest('[style*=fixed]').remove()" style="padding:10px 28px;background:linear-gradient(135deg,#10b981,#059669);color:white;border:none;border-radius:10px;font-weight:800;cursor:pointer;">OK</button>
+    </div>`;
+  if (!document.getElementById('pw-anim-style')) {
+    const s = document.createElement('style');
+    s.id = 'pw-anim-style';
+    s.textContent = '@keyframes fadeIn{from{opacity:0}to{opacity:1}}@keyframes scaleIn{from{opacity:0;transform:scale(0.85)}to{opacity:1;transform:scale(1)}}';
+    document.head.appendChild(s);
+  }
+  document.body.appendChild(overlay);
+  setTimeout(() => overlay.remove(), 2500);
+}
+
+window.trLogout=function(){
+  stopListeners();
+  session=null; trainer=null; clients=[]; sessions=[]; payments=[];
+  localStorage.removeItem('fh_trainer_session');
+  location.reload();
+};
+</script>
+</body>
+</html>

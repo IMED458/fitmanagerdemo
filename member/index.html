@@ -1,0 +1,1761 @@
+<!DOCTYPE html>
+<html lang="ka" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <script src="../assets/js/demo/seed.js"></script>
+  <script src="../assets/js/demo/store.js"></script>
+  <script defer src="../assets/js/demo/demo-ui.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <title>Fit Manager — პირადი კაბინეტი</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Fit Manager">
+  <link rel="apple-touch-icon" href="../fitmanager-logo.png">
+  <meta name="theme-color" content="#020617">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: { extend: { colors: { slate: { 950: '#020617' } } } }
+    };
+  </script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { background: #020617; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    .tab-btn { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; font-weight: 700; font-size: 0.875rem; cursor: pointer; transition: all 0.15s; width: 100%; text-align: left; border: none; background: transparent; color: #94a3b8; }
+    .tab-btn:hover { background: #1e293b; color: #e2e8f0; }
+    .tab-btn.active { background: #1e293b; color: #ef4444; }
+    .tab-btn.active i { color: #ef4444; }
+    .card { background: #0f172a; border: 1px solid #1e293b; border-radius: 16px; }
+    .badge-active { background: rgba(16,185,129,0.15); color: #34d399; border: 1px solid rgba(16,185,129,0.3); padding: 2px 10px; border-radius: 9999px; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; }
+    .badge-expired { background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.3); padding: 2px 10px; border-radius: 9999px; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; }
+    .badge-paused { background: rgba(245,158,11,0.15); color: #fbbf24; border: 1px solid rgba(245,158,11,0.3); padding: 2px 10px; border-radius: 9999px; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; }
+    .btn-primary { background: linear-gradient(135deg, #dc2626, #e11d48); color: white; border: none; border-radius: 12px; padding: 12px 20px; font-weight: 800; font-size: 0.9rem; cursor: pointer; transition: opacity 0.15s; width: 100%; }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .form-input { background: #020617; border: 1px solid #1e293b; border-radius: 12px; padding: 12px 12px 12px 42px; color: #f1f5f9; font-size: 16px; width: 100%; outline: none; transition: border-color 0.15s; }
+    .form-input:focus { border-color: rgba(239,68,68,0.5); }
+    .pw-toggle-btn { position:absolute; right:12px; top:50%; transform:translateY(-50%); background:none;
+                     border:none; color:#475569; cursor:pointer; padding:6px; font-size:0.85rem; z-index:1; }
+    .pw-toggle-btn:hover { color:#94a3b8; }
+    #qr-reader { border-radius: 12px; overflow: hidden; }
+    #qr-reader video { border-radius: 12px; }
+    .visit-card-approved { background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.2); border-radius: 12px; padding: 14px 16px; }
+    .visit-card-rejected { background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.2); border-radius: 12px; padding: 14px 16px; }
+    @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .anim-in { animation: slideIn 0.2s ease; }
+    .checkin-result-approved { background: rgba(16,185,129,0.1); border: 2px solid #10b981; border-radius: 20px; padding: 24px 16px; text-align: center; overflow: hidden; }
+    .checkin-result-rejected { background: rgba(239,68,68,0.1); border: 2px solid #ef4444; border-radius: 20px; padding: 24px 16px; text-align: center; overflow: hidden; }
+    .checkin-headline { font-size: clamp(1.2rem, 5vw, 1.8rem); font-weight: 900; line-height: 1.2; word-break: break-word; }
+    ::-webkit-scrollbar { width: 4px; } ::-webkit-scrollbar-track { background: transparent; } ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+  
+    .nav-label-short { display: none; }
+    /* ── Mobile (≤767px) ────────────────────────────────────────────────────
+       The sidebar previously stacked above the content as a full-width column,
+       so on a phone you scrolled past every nav item before reaching anything.
+       It becomes a horizontal, snapping tab strip instead. */
+    @media (max-width: 767px) {
+      body { padding-bottom: env(safe-area-inset-bottom); }
+
+      /* Sidebar → sticky horizontal tab strip */
+      #sidebar-card, #trainer-sidebar-card {
+        position: sticky; top: 56px; z-index: 30;
+        padding: 10px 10px 8px !important; margin-bottom: 2px;
+        background: rgba(15,23,42,0.95); backdrop-filter: blur(10px);
+      }
+      #sidebar-nav {
+        display: flex !important; gap: 8px; overflow-x: auto; padding-bottom: 2px;
+        scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+      }
+      #sidebar-nav::-webkit-scrollbar { display: none; }
+      #sidebar-nav .tab-btn {
+        width: auto !important; flex: 0 0 auto; white-space: nowrap;
+        scroll-snap-align: start; padding: 11px 15px; font-size: 0.83rem;
+        border: 1px solid #1e293b; min-height: 44px; /* comfortable tap target */
+      }
+      #sidebar-nav .tab-btn.active { border-color: rgba(239,68,68,0.5); }
+
+      /* Compact labels so several tabs fit the strip at once */
+      #sidebar-nav .nav-label-full { display: none; }
+      #sidebar-nav .nav-label-short { display: inline; }
+
+      /* Profile block: compact, and never pushes the tabs off-screen */
+      .sidebar-profile { padding: 10px 12px !important; margin-bottom: 10px !important; }
+      .sidebar-profile .avatar { width: 38px !important; height: 38px !important; font-size: 1rem !important; }
+
+      /* Content: no nested scroll container — let the page scroll naturally */
+      #tab-content-wrap, #tab-wrap {
+        max-height: none !important; overflow: visible !important;
+      }
+      #tab-content, #tab-body { padding: 16px 14px !important; }
+
+      /* Layout gaps */
+      .main-shell { gap: 12px !important; }
+      main { padding-left: 12px !important; padding-right: 12px !important; padding-top: 12px !important; }
+
+      /* Typography scales down a notch */
+      h2 { font-size: 1.15rem !important; }
+
+      /* Tables scroll inside their own box rather than breaking the page */
+      table { min-width: 520px; }
+      .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+      /* Full-width primary actions are far easier to hit */
+      .btn-primary { width: 100%; min-height: 48px; }
+
+      /* Cards breathe less on a narrow screen */
+      .card { border-radius: 14px; }
+    }
+
+    /* Respect users who ask for less motion */
+    @media (prefers-reduced-motion: reduce) {
+      .anim-in { animation: none !important; }
+      * { transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-100">
+
+<!-- Header -->
+<header class="sticky top-0 z-50 border-b border-slate-900" style="background: rgba(2,6,23,0.9); backdrop-filter: blur(12px);">
+  <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-3 cursor-pointer" onclick="window.location.href='./'">
+      <div style="width:40px;height:40px;background:linear-gradient(135deg,#dc2626,#e11d48);border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:0.95rem;color:white;letter-spacing:1px;">FM</div>
+      <div>
+        <div style="font-weight:900;color:white;line-height:1.1;font-size:0.95rem;">FIT MANAGER</div>
+        <div style="font-size:0.6rem;color:#ef4444;font-weight:800;letter-spacing:0.2em;">GYM & FITNESS</div>
+      </div>
+    </div>
+    <div id="header-user" class="flex items-center gap-3"></div>
+  </div>
+</header>
+
+<main id="app" class="max-w-6xl mx-auto px-4 py-6 min-h-[80vh]"></main>
+
+<footer class="py-4 border-t border-slate-900 text-center text-xs text-slate-700">
+  &copy; <span id="fyear"></span> Fit Manager &bull; ყველა უფლება დაცულია
+</footer>
+
+<script type="module">
+import { initializeApp } from '../assets/js/demo/firebase-app.js';
+import { initializeFirestore, collection, query, where, getDocs, doc, getDoc, setDoc, addDoc, onSnapshot, updateDoc, orderBy, limit } from '../assets/js/demo/firebase-firestore.js';
+
+document.getElementById('fyear').textContent = new Date().getFullYear();
+
+// ── Firebase ──────────────────────────────────────────────────────────────
+const firebaseConfig = {
+  apiKey: 'demo-api-key',
+  authDomain: 'localhost',
+  projectId: 'fit-manager-demo',
+  storageBucket: 'localhost',
+  messagingSenderId: '0',
+  appId: 'demo'
+};
+const fbApp = initializeApp(firebaseConfig);
+const db = initializeFirestore(fbApp, { experimentalForceLongPolling: true, useFetchStreams: false });
+
+// ── State ─────────────────────────────────────────────────────────────────
+let session = null;
+try { session = JSON.parse(localStorage.getItem('fh_member_session') || 'null'); } catch(_) {}
+let member = null;
+let activeTab = 'overview';
+let visits = [];
+let payments = [];
+let subHistory = [];
+let mySessions = [];
+let myTrainerPayments = [];
+let calCursor = new Date();
+let memberUnsub = null;
+let visitsUnsub = null;
+let sessionsUnsub = null;
+let trainerPayUnsub = null;
+let qrScanner = null;
+let qrScannerRunning = false;
+let pendingCheckinToken = null;
+// Guards against a single scan deducting more than one visit. html5-qrcode
+// fires its success callback several times per scan (10 fps), and each check-in
+// tokens are also reused, so without this a refresh could re-deduct too.
+let checkinInProgress = false;
+let lastProcessedToken = null;
+let lastProcessedAt = 0;
+
+// ── Flitt payments (backend-only; nothing secret ever lives here) ──────────
+const API_BASE = 'https://fitmanager-demo.workers.dev';
+let flittEnabled = false;
+let flittMode = null;
+
+const SUB_NAMES = {
+  '12visits': '12 ვარჯიში', single_visit: '1 ვიზიტი',
+  morning: 'დილის (09-16)', unlimited: 'ულიმიტო', other: 'სხვა'
+};
+function subName(t) { return SUB_NAMES[t] || t || '—'; }
+
+function formatD(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  return `${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}.${d.getFullYear()}`;
+}
+function formatDT(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  return `${formatD(iso)} — ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+function remainingDays(endIso) {
+  if (!endIso) return 0;
+  const diff = new Date(endIso) - new Date();
+  return diff > 0 ? Math.ceil(diff / 86400000) : 0;
+}
+function isExpiredSub(m) {
+  if (!m) return true;
+  if (m.status !== 'active') return true;
+  if (m.remainingVisits !== null && m.remainingVisits <= 0) return true;
+  if (m.subscriptionEndDate && new Date() > new Date(m.subscriptionEndDate)) return true;
+  return false;
+}
+function effectiveStatus(m) {
+  if (!m) return 'expired';
+  if (m.status === 'active') {
+    if ((m.remainingVisits !== null && m.remainingVisits <= 0) || (m.subscriptionEndDate && new Date() > new Date(m.subscriptionEndDate))) return 'expired';
+  }
+  return m.status || 'expired';
+}
+
+// ── URL helpers ───────────────────────────────────────────────────────────
+function getUrlParam(name) {
+  return new URLSearchParams(window.location.search).get(name);
+}
+
+// ── Render entry ──────────────────────────────────────────────────────────
+pendingCheckinToken = getUrlParam('checkin');
+
+if (!session) {
+  renderLogin();
+} else {
+  startDashboard();
+}
+
+// ── Login ─────────────────────────────────────────────────────────────────
+function renderLogin() {
+  stopListeners();
+  document.getElementById('header-user').innerHTML = '';
+  document.getElementById('app').innerHTML = `
+    <div class="flex justify-center items-center py-12">
+      <div class="w-full max-w-md card p-7 relative overflow-hidden anim-in">
+        <div style="position:absolute;top:0;left:25%;right:25%;height:2px;background:linear-gradient(90deg,#dc2626,#e11d48);"></div>
+        <div class="text-center mb-8">
+          <div style="width:56px;height:56px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.25);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;"><i class="fas fa-user" style="color:#ef4444;font-size:1.3rem;"></i></div>
+          <h2 style="font-size:1.4rem;font-weight:900;color:white;">მომხმარებლის კაბინეტი</h2>
+          <p style="color:#64748b;font-size:0.85rem;margin-top:6px;">Fit Manager წევრის მონაცემებით ავტორიზაცია</p>
+        </div>
+        <div id="login-error" style="display:none;" class="mb-5 p-4 text-sm font-bold rounded-xl flex items-start gap-3" style="background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:#f87171;"></div>
+        <form id="login-form" class="space-y-5">
+          <div>
+            <label style="display:block;font-size:0.7rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:#64748b;margin-bottom:8px;">მეილი / იუზერი</label>
+            <div style="position:relative;">
+              <i class="fas fa-envelope" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#475569;font-size:0.85rem;"></i>
+              <input id="l-email" type="text" required placeholder="demo ან user@example.com" class="form-input" autocomplete="username" autocapitalize="off">
+            </div>
+          </div>
+          <div>
+            <label style="display:block;font-size:0.7rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:#64748b;margin-bottom:8px;">პაროლი / პირადი ნომერი</label>
+            <div style="position:relative;">
+              <i class="fas fa-lock" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#475569;font-size:0.85rem;"></i>
+              <input id="l-pid" type="password" required placeholder="••••••••••••" class="form-input" autocomplete="off" style="letter-spacing:0.15em;">
+              <button type="button" class="pw-toggle-btn" onclick="window.togglePwVisibility('l-pid', this)" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:#475569;cursor:pointer;padding:4px;font-size:0.85rem;z-index:1;"><i class="fas fa-eye"></i></button>
+            </div>
+          </div>
+          <button type="submit" class="btn-primary mt-2" id="login-btn">შესვლა</button>
+        </form>
+        <p style="margin-top:20px;text-align:center;font-size:0.78rem;color:#475569;">გამოიყენეთ Fit Manager-ში რეგისტრირებული მეილი (ან იუზერი) და პაროლი</p>
+      </div>
+    </div>
+  `;
+
+  const form = document.getElementById('login-form');
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const email = document.getElementById('l-email').value.trim().toLowerCase();
+    const pid = document.getElementById('l-pid').value.trim();
+    const btn = document.getElementById('login-btn');
+    const errEl = document.getElementById('login-error');
+    btn.disabled = true; btn.textContent = 'მიმდინარეობს შესვლა...';
+    errEl.style.display = 'none';
+
+    // Checks both SDK and REST fallback (Android Firestore SDK can silently fail)
+    async function findMemberByEmail(emailVal) {
+      // Try SDK first
+      try {
+        const q = query(collection(db, 'members'), where('email', '==', emailVal));
+        const snap = await getDocs(q);
+        if (!snap.empty) {
+          const results = [];
+          snap.forEach(d => results.push({ id: d.id, ...d.data() }));
+          return results;
+        }
+        // Demo: members can also sign in with a username (e.g. "demo").
+        const uSnap = await getDocs(query(collection(db, 'members'), where('username', '==', emailVal)));
+        if (!uSnap.empty) {
+          const results = [];
+          uSnap.forEach(d => results.push({ id: d.id, ...d.data() }));
+          return results;
+        }
+      } catch(_) {}
+      // REST fallback
+      try {
+        const pid2 = 'fit-manager-demo';
+        const url = `https://firestore.googleapis.com/v1/projects/${pid2}/databases/(default)/documents:runQuery`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ structuredQuery: {
+            from: [{ collectionId: 'members' }],
+            where: { fieldFilter: { field: { fieldPath: 'email' }, op: 'EQUAL', value: { stringValue: emailVal } } }
+          }})
+        });
+        const rows = await res.json();
+        const results = [];
+        for (const row of rows) {
+          if (!row.document) continue;
+          const parts = row.document.name.split('/');
+          const id = parts[parts.length - 1];
+          const f = row.document.fields || {};
+          const toVal = v => v?.stringValue ?? v?.integerValue ?? v?.doubleValue ?? v?.booleanValue ?? null;
+          const data = {};
+          for (const [k, v] of Object.entries(f)) data[k] = toVal(v);
+          results.push({ id, ...data });
+        }
+        return results;
+      } catch(_) {}
+      return [];
+    }
+
+    try {
+      const candidates = await findMemberByEmail(email);
+      if (!candidates.length) {
+        showLoginError('მეილი ან პაროლი არასწორია');
+        return;
+      }
+      // Three ways in, in priority order. `reason` decides whether the member
+      // lands on the dashboard or is forced to set a permanent password first.
+      let found = null;
+      let reason = null;
+
+      // 1. Their own permanent password.
+      found = candidates.find(d => d.password && d.password === pid);
+
+      // 2. A staff-issued one-time code (stored hashed, single use, expiring).
+      if (!found) {
+        const otpHash = await sha256Hex(pid.toUpperCase());
+        const otpMatch = candidates.find(d =>
+          d.tempPasswordHash &&
+          d.tempPasswordHash === otpHash &&
+          d.tempPasswordExpiresAt &&
+          new Date(d.tempPasswordExpiresAt) > new Date()
+        );
+        if (otpMatch) { found = otpMatch; reason = 'otp'; }
+        else {
+          // Distinguish "expired code" from "wrong password" so the member
+          // knows to ask for a new one rather than retrying.
+          const stale = candidates.find(d => d.tempPasswordHash === otpHash);
+          if (stale) { showLoginError('ერთჯერადი პაროლის ვადა ამოიწურა. მოითხოვეთ ახალი.'); return; }
+        }
+      }
+
+      // 3. Legacy first login: personal ID, only while no password is set.
+      if (!found) {
+        const pidMatch = candidates.find(d => !d.password && d.personalId === pid);
+        if (pidMatch) { found = pidMatch; reason = 'first-login'; }
+      }
+
+      if (!found) { showLoginError('მეილი ან პაროლი არასწორია'); return; }
+
+      // Either route means the member has no password of their own yet.
+      if (reason) {
+        renderForcePasswordChange(found, reason === 'otp' ? pid : null);
+        return;
+      }
+
+      session = { memberId: found.id, email: found.email, firstName: found.firstName, lastName: found.lastName, ts: Date.now() };
+
+      // Exchange credentials for a server-signed session token. The backend
+      // re-verifies them itself; the client-side check above is only for UX.
+      // Failure here is non-fatal — it just means no online payment this session.
+      try {
+        const sres = await fetch(`${API_BASE}/auth/session`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password: pid }),
+        });
+        if (sres.ok) {
+          const sdata = await sres.json();
+          session.token = sdata.token;
+          flittEnabled = Boolean(sdata.flitt_enabled);
+          flittMode = sdata.flitt_mode || null;
+          session.flittEnabled = flittEnabled;
+          session.flittMode = flittMode;
+        }
+      } catch (_) { /* offline / functions not deployed — portal still works */ }
+
+      localStorage.setItem('fh_member_session', JSON.stringify(session));
+      const token = pendingCheckinToken;
+      window.history.replaceState({}, '', './');
+      pendingCheckinToken = token;
+      startDashboard(token ? 'qr' : 'overview');
+    } catch(err) {
+      console.error(err);
+      showLoginError('კავშირის შეცდომა. სცადეთ ხელახლა.');
+    } finally {
+      btn.disabled = false; btn.textContent = 'შესვლა';
+    }
+  });
+
+  async function sha256Hex(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Minimum bar for a permanent password. Kept deliberately modest. */
+function validatePermanentPassword(pw) {
+  if (!pw || pw.length < 6) return 'პაროლი უნდა შეიცავდეს მინიმუმ 6 სიმბოლოს';
+  if (!/[a-zA-Zა-ჰ]/.test(pw)) return 'პაროლი უნდა შეიცავდეს მინიმუმ ერთ ასოს';
+  if (!/[0-9]/.test(pw)) return 'პაროლი უნდა შეიცავდეს მინიმუმ ერთ ციფრს';
+  return null;
+}
+
+/**
+ * Shown instead of the dashboard when a member arrives with a one-time code or
+ * on their very first personal-ID login. There is no way past it except
+ * setting a permanent password.
+ */
+function renderForcePasswordChange(memberDoc, presetOtp) {
+  const isOtp = Boolean(presetOtp);
+  document.getElementById('app').innerHTML = `
+    <div class="flex items-center justify-center" style="min-height:72vh;">
+      <div class="card w-full anim-in" style="max-width:440px;padding:32px 26px;">
+        <div style="text-align:center;margin-bottom:22px;">
+          <div style="width:60px;height:60px;border-radius:50%;background:rgba(239,68,68,0.12);
+                      border:2px solid rgba(239,68,68,0.4);display:flex;align-items:center;
+                      justify-content:center;margin:0 auto 14px;">
+            <i class="fas fa-shield-halved" style="color:#ef4444;font-size:1.4rem;"></i>
+          </div>
+          <h1 style="font-size:1.2rem;font-weight:900;color:#fff;margin-bottom:6px;">პაროლის დაყენება</h1>
+          <p style="color:#64748b;font-size:0.85rem;line-height:1.5;">
+            ${isOtp
+              ? 'შედით ერთჯერადი პაროლით. გასაგრძელებლად დააყენეთ მუდმივი პაროლი.'
+              : 'პირველი შესვლაა. უსაფრთხოებისთვის დააყენეთ თქვენი მუდმივი პაროლი.'}
+          </p>
+        </div>
+
+        <div id="fpc-error" style="display:none;margin-bottom:16px;"></div>
+
+        <div class="space-y-4">
+          ${isOtp ? `
+            <div>
+              <label style="display:block;font-size:0.7rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:#64748b;margin-bottom:8px;">ერთჯერადი პაროლი</label>
+              <div style="position:relative;">
+                <i class="fas fa-key" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#475569;font-size:0.85rem;"></i>
+                <input id="fpc-otp" type="text" class="form-input" value="${presetOtp}"
+                       style="letter-spacing:0.12em;font-family:ui-monospace,monospace;">
+              </div>
+            </div>` : ''}
+
+          <div>
+            <label style="display:block;font-size:0.7rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:#64748b;margin-bottom:8px;">ახალი პაროლი</label>
+            <div style="position:relative;">
+              <i class="fas fa-lock" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#475569;font-size:0.85rem;"></i>
+              <input id="fpc-new" type="password" class="form-input" placeholder="მინიმუმ 6 სიმბოლო" autocomplete="new-password">
+              <button type="button" class="pw-toggle-btn" onclick="window.togglePwVisibility('fpc-new', this)"><i class="fas fa-eye"></i></button>
+            </div>
+          </div>
+
+          <div>
+            <label style="display:block;font-size:0.7rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:#64748b;margin-bottom:8px;">გაიმეორეთ პაროლი</label>
+            <div style="position:relative;">
+              <i class="fas fa-lock" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#475569;font-size:0.85rem;"></i>
+              <input id="fpc-confirm" type="password" class="form-input" placeholder="••••••" autocomplete="new-password"
+                     onkeydown="if(event.key==='Enter')window.submitForcePasswordChange()">
+              <button type="button" class="pw-toggle-btn" onclick="window.togglePwVisibility('fpc-confirm', this)"><i class="fas fa-eye"></i></button>
+            </div>
+          </div>
+
+          <button class="btn-primary" id="fpc-btn" onclick="window.submitForcePasswordChange()">
+            <i class="fas fa-check mr-2"></i> პაროლის განახლება
+          </button>
+        </div>
+
+        <p style="margin-top:18px;text-align:center;">
+          <button onclick="location.reload()" style="background:none;border:none;color:#475569;font-size:0.8rem;cursor:pointer;text-decoration:underline;">
+            გაუქმება
+          </button>
+        </p>
+      </div>
+    </div>
+  `;
+  window._fpcMember = memberDoc;
+}
+
+function showFpcError(msg) {
+  const el = document.getElementById('fpc-error');
+  if (!el) return;
+  el.innerHTML = `<div style="display:flex;gap:10px;align-items:flex-start;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);padding:12px 14px;border-radius:12px;">
+    <i class="fas fa-exclamation-circle" style="color:#f87171;margin-top:2px;"></i>
+    <span style="color:#f87171;font-size:0.85rem;font-weight:700;">${msg}</span></div>`;
+  el.style.display = 'block';
+}
+
+window.submitForcePasswordChange = async function () {
+  const m = window._fpcMember;
+  if (!m) return;
+  const otpEl = document.getElementById('fpc-otp');
+  const nw = document.getElementById('fpc-new')?.value?.trim();
+  const cf = document.getElementById('fpc-confirm')?.value?.trim();
+  const btn = document.getElementById('fpc-btn');
+
+  const invalid = validatePermanentPassword(nw);
+  if (invalid) { showFpcError(invalid); return; }
+  if (nw !== cf) { showFpcError('პაროლები არ ემთხვევა'); return; }
+
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> ინახება...';
+
+  try {
+    // Re-verify the code at submit time — the field is editable, and it may
+    // have expired or been superseded while this screen was open.
+    if (otpEl) {
+      const fresh = await getDoc(doc(db, 'members', m.id));
+      const data = fresh.exists() ? fresh.data() : {};
+      const hash = await sha256Hex(otpEl.value.trim().toUpperCase());
+      const valid = data.tempPasswordHash === hash &&
+        data.tempPasswordExpiresAt && new Date(data.tempPasswordExpiresAt) > new Date();
+      if (!valid) {
+        showFpcError('ერთჯერადი პაროლი არასწორია ან ვადაგასულია');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-check mr-2"></i> პაროლის განახლება';
+        return;
+      }
+    }
+
+    await updateDoc(doc(db, 'members', m.id), {
+      password: nw,
+      // Burn the code so it cannot be reused.
+      tempPasswordHash: null,
+      tempPasswordExpiresAt: null,
+      mustChangePassword: false,
+      passwordSetAt: new Date().toISOString(),
+    });
+
+    session = { memberId: m.id, email: m.email, firstName: m.firstName, lastName: m.lastName, ts: Date.now() };
+    try {
+      const sres = await fetch(`${API_BASE}/auth/session`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: m.email, password: nw }),
+      });
+      if (sres.ok) {
+        const sdata = await sres.json();
+        session.token = sdata.token;
+        flittEnabled = Boolean(sdata.flitt_enabled);
+        flittMode = sdata.flitt_mode || null;
+        session.flittEnabled = flittEnabled;
+        session.flittMode = flittMode;
+      }
+    } catch (_) { /* portal still works without online payment */ }
+
+    localStorage.setItem('fh_member_session', JSON.stringify(session));
+    window._fpcMember = null;
+    startDashboard('overview');
+  } catch (e) {
+    console.error(e);
+    showFpcError('შენახვა ვერ მოხერხდა. სცადეთ ხელახლა.');
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-check mr-2"></i> პაროლის განახლება';
+  }
+};
+
+function showLoginError(msg) {
+    const el = document.getElementById('login-error');
+    el.innerHTML = `<i class="fas fa-exclamation-circle" style="color:#f87171;font-size:1.1rem;flex-shrink:0;margin-top:2px;"></i><span style="color:#f87171;">${msg}</span>`;
+    el.style.cssText = 'display:flex;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);margin-bottom:20px;padding:14px;border-radius:12px;';
+    document.getElementById('login-btn').disabled = false;
+    document.getElementById('login-btn').textContent = 'შესვლა';
+  }
+}
+
+// ── Dashboard bootstrap ────────────────────────────────────────────────────
+async function startDashboard(initialTab) {
+  if (initialTab) activeTab = initialTab;
+  // Restore the payment gate for a session resumed from localStorage.
+  if (session) {
+    flittEnabled = Boolean(session.flittEnabled);
+    flittMode = session.flittMode || null;
+  }
+  renderDashboardShell();
+  await loadMemberData();
+  if (pendingCheckinToken) {
+    const token = pendingCheckinToken;
+    pendingCheckinToken = null;
+    // Strip ?checkin= from the URL up front. Otherwise a refresh (or the PWA
+    // reopening its last URL) would re-run the check-in and deduct again.
+    try { window.history.replaceState({}, '', './'); } catch (_) {}
+    activeTab = 'qr';
+    renderTabContent();
+    autoProcessCheckin(token);
+  } else {
+    renderTabContent();
+  }
+}
+
+function renderDashboardShell() {
+  const exp = isExpiredSub(member);
+  const statusBadge = !member ? '' : effectiveStatus(member) === 'active'
+    ? '<span class="badge-active">● აქტიური</span>'
+    : effectiveStatus(member) === 'paused'
+    ? '<span class="badge-paused">● შეჩერებული</span>'
+    : '<span class="badge-expired">● ვადაგასული</span>';
+
+  const firstName = member?.firstName || session?.firstName || '';
+  const lastName = member?.lastName || session?.lastName || '';
+  const initial = firstName.charAt(0) || '?';
+
+  // Header
+  document.getElementById('header-user').innerHTML = `
+    <span class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-bold text-slate-300" style="background:rgba(15,23,42,0.7);border:1px solid #1e293b;">
+      <i class="fas fa-user" style="color:#ef4444;font-size:0.8rem;"></i> ${firstName} ${lastName}
+    </span>
+    <button onclick="doLogout()" style="display:flex;align-items:center;gap:6px;padding:7px 14px;background:rgba(159,18,57,0.2);border:1px solid rgba(159,18,57,0.3);border-radius:10px;color:#f87171;font-size:0.78rem;font-weight:800;cursor:pointer;">
+      <i class="fas fa-sign-out-alt"></i> გასვლა
+    </button>
+  `;
+
+  document.getElementById('app').innerHTML = `
+    <div class="main-shell flex flex-col md:flex-row gap-6 items-start">
+      <!-- Sidebar -->
+      <div id="sidebar-card" class="w-full md:w-72 card p-4 flex-shrink-0">
+        <div class="sidebar-profile flex items-center gap-3 mb-5 p-4 rounded-xl" style="background:#020617;">
+          <div class="avatar" style="width:48px;height:48px;background:rgba(239,68,68,0.1);color:#ef4444;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.2rem;flex-shrink:0;">${initial}</div>
+          <div>
+            <div style="font-weight:900;color:white;font-size:0.95rem;">${firstName} ${lastName}</div>
+            <div class="mt-1">${statusBadge}</div>
+          </div>
+        </div>
+        <nav id="sidebar-nav" class="space-y-1">
+          ${navItem('overview','fas fa-user','მომხმარებლის გვერდი','მთავარი')}
+          ${navItem('qr','fas fa-qrcode','QR სკანირება — შესვლა','QR')}
+          ${navItem('sub','fas fa-calendar-check','ჩემი აბონემენტი','აბონემენტი')}
+          ${navItem('renew','fas fa-rotate','აბონემენტის განახლება','განახლება')}
+          ${navItem('visits','fas fa-history','ვიზიტების ისტორია','ვიზიტები')}
+          ${navItem('payments','fas fa-credit-card','გადახდები','გადახდები')}
+          ${navItem('workouts','fas fa-calendar-days','ჩემი ვარჯიშები','ვარჯიშები')}
+          ${navItem('status','fas fa-circle-check','ჩემი სტატუსი','სტატუსი')}
+          ${navItem('history','fas fa-clock-rotate-left','აბონემენტის ისტორია','ისტორია')}
+        </nav>
+      </div>
+      <!-- Content -->
+      <div class="flex-1 w-full card" style="overflow-y:auto;max-height:calc(100vh - 120px);" id="tab-content-wrap">
+        <div id="tab-content" style="padding:20px 24px;"></div>
+      </div>
+    </div>
+  `;
+
+  document.querySelectorAll('[data-tab]').forEach(btn => {
+    btn.addEventListener('click', () => { setTab(btn.dataset.tab); });
+  });
+}
+
+function navItem(tab, icon, label, shortLabel) {
+  const isActive = activeTab === tab;
+  // Long labels read better on desktop but only fit ~1.5 tabs on a phone,
+  // so each item carries a short form for the mobile strip.
+  return `<button class="tab-btn${isActive ? ' active' : ''}" data-tab="${tab}">
+    <i class="${icon}" style="width:16px;text-align:center;"></i>
+    <span class="nav-label-full">${label}</span>
+    <span class="nav-label-short">${shortLabel || label}</span>
+  </button>`;
+}
+
+window.setTab = setTab;
+function setTab(tab) {
+  if (tab !== 'qr') stopQrScanner();
+  activeTab = tab;
+  document.querySelectorAll('.tab-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.tab === tab);
+  });
+  renderTabContent();
+}
+
+// ── Load data with real-time listeners ────────────────────────────────────
+async function loadMemberData() {
+  if (!session?.memberId) { doLogout(); return; }
+  stopListeners();
+
+  // Real-time member doc listener
+  memberUnsub = onSnapshot(doc(db, 'members', session.memberId), snap => {
+    if (!snap.exists()) { doLogout(); return; }
+    const wasLoaded = !!member;
+    member = { id: snap.id, ...snap.data() };
+    updateSidebarStatus();
+    if (wasLoaded) renderTabContent();
+    if (member.trainerId) loadTrainerCard(member.trainerId);
+  }, () => loadMemberDataFallback());
+
+  // Real-time visits listener — no orderBy to avoid composite index requirement; sort in JS
+  visitsUnsub = onSnapshot(
+    query(collection(db, 'check_ins'), where('memberId', '==', session.memberId), limit(200)),
+    snap => {
+      visits = snap.docs
+        .map(d => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (b.checkInTime || '').localeCompare(a.checkInTime || ''));
+      if (activeTab === 'visits') renderTabContent();
+    },
+    () => loadVisitsFallback()
+  );
+
+  // Real-time training sessions (trainer calendar)
+  sessionsUnsub = onSnapshot(
+    query(collection(db, 'training_sessions'), where('clientId', '==', session.memberId), limit(300)),
+    snap => {
+      mySessions = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      if (activeTab === 'workouts') renderTabContent();
+    },
+    () => {}
+  );
+
+  // Real-time trainer payments (my own only)
+  trainerPayUnsub = onSnapshot(
+    query(collection(db, 'trainer_payments'), where('clientId', '==', session.memberId), limit(200)),
+    snap => {
+      myTrainerPayments = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      if (activeTab === 'status') renderTabContent();
+    },
+    () => {}
+  );
+
+  // Load payments and history — no orderBy compound query; sort in JS
+  try {
+    const txSnap = await getDocs(query(collection(db, 'transactions'), where('memberId', '==', session.memberId)));
+    const txs = txSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+    payments = txs
+      .filter(t => t.category === 'membership' || t.type === 'membership_registration' || t.type === 'membership_renewal')
+      .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+    subHistory = [...payments];
+  } catch(e) {
+    await loadPaymentsFallback();
+  }
+}
+
+async function loadTrainerCard(trainerId) {
+  try {
+    const tSnap = await getDoc(doc(db, 'trainers', trainerId));
+    if (!tSnap.exists()) return;
+    const t = { id: tSnap.id, ...tSnap.data() };
+    const photoWrap = document.getElementById('trainer-photo-wrap');
+    const detailsWrap = document.getElementById('trainer-details-wrap');
+    if (photoWrap) photoWrap.innerHTML = t.photoUrl
+      ? `<img src="${t.photoUrl}" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:3px solid #ef4444;" onerror="this.style.display='none'">`
+      : `<div style="width:64px;height:64px;border-radius:50%;background:rgba(239,68,68,0.2);color:#ef4444;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.5rem;">${(t.firstName||'T').charAt(0)}</div>`;
+    if (detailsWrap) detailsWrap.innerHTML = `
+      <div style="color:#ef4444;font-size:0.68rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:4px;"><i class="fas fa-dumbbell"></i> ჩემი ტრენერი</div>
+      <div style="font-weight:900;color:#e2e8f0;font-size:1rem;">${t.firstName || ''} ${t.lastName || ''}</div>
+      ${t.phone ? `<div style="color:#94a3b8;font-size:0.82rem;margin-top:2px;"><i class="fas fa-phone" style="font-size:0.75rem;"></i> ${t.phone}</div>` : ''}
+    `;
+  } catch(_) {}
+}
+
+async function loadVisitsFallback() {
+  try {
+    const pid = 'fit-manager-demo';
+    const url = `https://firestore.googleapis.com/v1/projects/${pid}/databases/(default)/documents:runQuery`;
+    const body = { structuredQuery: { from: [{ collectionId: 'check_ins' }], where: { fieldFilter: { field: { fieldPath: 'memberId' }, op: 'EQUAL', value: { stringValue: session.memberId } } }, limit: 200 } };
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!r.ok) return;
+    const results = await r.json();
+    visits = (results || [])
+      .filter(row => row.document)
+      .map(row => {
+        const f = row.document.fields || {};
+        return Object.fromEntries(Object.entries(f).map(([k, v]) => [k, Object.values(v)[0]]));
+      })
+      .sort((a, b) => (b.checkInTime || '').localeCompare(a.checkInTime || ''));
+    if (activeTab === 'visits') renderTabContent();
+  } catch(_) {}
+}
+
+async function loadPaymentsFallback() {
+  try {
+    const pid = 'fit-manager-demo';
+    const url = `https://firestore.googleapis.com/v1/projects/${pid}/databases/(default)/documents:runQuery`;
+    const body = { structuredQuery: { from: [{ collectionId: 'transactions' }], where: { fieldFilter: { field: { fieldPath: 'memberId' }, op: 'EQUAL', value: { stringValue: session.memberId } } }, limit: 100 } };
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!r.ok) return;
+    const results = await r.json();
+    const txs = (results || [])
+      .filter(row => row.document)
+      .map(row => {
+        const f = row.document.fields || {};
+        return Object.fromEntries(Object.entries(f).map(([k, v]) => [k, Object.values(v)[0]]));
+      });
+    payments = txs
+      .filter(t => t.category === 'membership' || t.type === 'membership_registration' || t.type === 'membership_renewal')
+      .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+    subHistory = [...payments];
+    if (activeTab === 'payments' || activeTab === 'history') renderTabContent();
+  } catch(_) {}
+}
+
+async function loadMemberDataFallback() {
+  try {
+    const pid = 'fit-manager-demo';
+    const url = `https://firestore.googleapis.com/v1/projects/${pid}/databases/(default)/documents/members/${session.memberId}`;
+    const r = await fetch(url);
+    if (r.ok) {
+      const d = await r.json();
+      const f = d.fields || {};
+      member = { id: session.memberId, ...Object.fromEntries(Object.entries(f).map(([k,v]) => [k, Object.values(v)[0]])) };
+      renderTabContent();
+    }
+  } catch(_) {}
+}
+
+function updateSidebarStatus() {
+  const nav = document.getElementById('sidebar-nav');
+  if (!nav || !member) return;
+  const badge = effectiveStatus(member) === 'active' ? '<span class="badge-active">● აქტიური</span>'
+    : effectiveStatus(member) === 'paused' ? '<span class="badge-paused">● შეჩერებული</span>'
+    : '<span class="badge-expired">● ვადაგასული</span>';
+  const profileDiv = nav.previousElementSibling?.querySelector('div > div:last-child');
+  if (profileDiv) profileDiv.innerHTML = `<div style="font-weight:900;color:white;font-size:0.95rem;">${member.firstName} ${member.lastName}</div><div class="mt-1">${badge}</div>`;
+}
+
+function stopListeners() {
+  if (memberUnsub) { memberUnsub(); memberUnsub = null; }
+  if (visitsUnsub) { visitsUnsub(); visitsUnsub = null; }
+  if (sessionsUnsub) { sessionsUnsub(); sessionsUnsub = null; }
+  if (trainerPayUnsub) { trainerPayUnsub(); trainerPayUnsub = null; }
+}
+
+// ── Tab content rendering ─────────────────────────────────────────────────
+function renderTabContent() {
+  if (!member && activeTab !== 'qr') {
+    document.getElementById('tab-content').innerHTML = `<div class="flex items-center justify-center h-40 text-slate-500"><i class="fas fa-spinner fa-spin mr-2"></i> იტვირთება...</div>`;
+    return;
+  }
+  const el = document.getElementById('tab-content');
+  if (!el) return;
+  switch(activeTab) {
+    case 'overview': el.innerHTML = renderOverview(); break;
+    case 'sub': el.innerHTML = renderSubscription(); break;
+    case 'renew': el.innerHTML = renderRenew(); renderRenewBody(); break;
+    case 'qr': el.innerHTML = renderQrTab(); startQrScanner(); break;
+    case 'visits': el.innerHTML = renderVisits(); break;
+    case 'payments': el.innerHTML = renderPayments(); break;
+    case 'workouts': el.innerHTML = renderWorkouts(); break;
+    case 'status': el.innerHTML = renderStatus(); break;
+    case 'history': el.innerHTML = renderHistory(); break;
+  }
+}
+
+// ── Tab: Overview ──────────────────────────────────────────────────────────
+function renderOverview() {
+  const sub = member;
+  const isActive = effectiveStatus(member) === 'active';
+  const rDays = sub?.subscriptionEndDate ? remainingDays(sub.subscriptionEndDate) : 0;
+  return `
+    <div class="space-y-6 anim-in">
+      <div style="border-bottom:1px solid #1e293b;padding-bottom:16px;">
+        <h2 style="font-size:1.4rem;font-weight:900;color:white;">მომხმარებლის გვერდი</h2>
+        <p style="color:#64748b;font-size:0.85rem;margin-top:4px;">თქვენი პროფილი და მიმდინარე მდგომარეობა</p>
+      </div>
+      ${member?.memberCode ? `
+        <div style="text-align:center;padding:22px 18px;border-radius:18px;background:linear-gradient(135deg,rgba(37,99,235,0.18),rgba(59,130,246,0.06));border:1px solid rgba(59,130,246,0.4);">
+          <div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;letter-spacing:0.1em;color:#60a5fa;margin-bottom:8px;"><i class="fas fa-id-card"></i> თქვენი უნიკალური კოდი</div>
+          <div style="font-size:2.8rem;font-weight:900;color:#fff;letter-spacing:0.1em;line-height:1;">${member.memberCode}</div>
+          <div style="font-size:0.78rem;color:#94a3b8;margin-top:10px;">ეს კოდი უთხარით ადმინისტრატორს დარბაზში შესვლისას</div>
+        </div>` : ''}
+      ${!isActive ? `
+        <div style="padding:16px;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.25);border-radius:12px;display:flex;gap:12px;">
+          <i class="fas fa-exclamation-circle" style="color:#f87171;font-size:1.2rem;flex-shrink:0;margin-top:2px;"></i>
+          <div><p style="font-weight:800;color:#f87171;">თქვენი აბონემენტი ვადაგასულია</p>
+          <p style="font-size:0.82rem;color:#f87171;opacity:0.8;margin-top:4px;">ჯიმში შესასვლელად გთხოვთ მიმართოთ Fit Manager-ის ადმინისტრატორს.</p></div>
+        </div>` : ''}
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div style="padding:18px;background:#020617;border:1px solid #1e293b;border-radius:14px;display:flex;gap:14px;">
+          <div style="padding:12px;background:rgba(239,68,68,0.1);border-radius:10px;"><i class="fas fa-calendar-check" style="color:#ef4444;font-size:1.2rem;"></i></div>
+          <div><p style="font-size:0.68rem;color:#64748b;font-weight:800;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:4px;">აბონემენტი</p>
+          <p style="font-weight:900;color:white;font-size:1rem;">${subName(member?.subscriptionType)}</p>
+          <p style="font-size:0.75rem;color:#475569;margin-top:2px;">${sub?.subscriptionEndDate ? 'ვადა: '+formatD(sub.subscriptionEndDate) : '—'}</p></div>
+        </div>
+        <div style="padding:18px;background:#020617;border:1px solid #1e293b;border-radius:14px;display:flex;gap:14px;">
+          <div style="padding:12px;background:rgba(239,68,68,0.1);border-radius:10px;"><i class="fas fa-clock" style="color:#ef4444;font-size:1.2rem;"></i></div>
+          <div><p style="font-size:0.68rem;color:#64748b;font-weight:800;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:4px;">დარჩენილი</p>
+          <p style="font-weight:900;color:white;font-size:1rem;">${rDays > 0 ? rDays+' დღე' : '—'}</p>
+          <p style="font-size:0.75rem;color:#475569;margin-top:2px;">${member?.remainingVisits != null ? member.remainingVisits+' ვიზიტი' : 'ულიმიტო'}</p></div>
+        </div>
+      </div>
+      ${member.trainerServiceEnabled && member.trainerId ? `
+        <div id="trainer-info-card" style="background:linear-gradient(135deg,rgba(239,68,68,0.1),rgba(220,38,38,0.05));border:1px solid rgba(239,68,68,0.3);border-radius:16px;padding:16px 20px;display:flex;align-items:center;gap:16px;">
+          <div id="trainer-photo-wrap" style="flex-shrink:0;"></div>
+          <div id="trainer-details-wrap"><div style="color:#ef4444;font-size:0.68rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:4px;"><i class="fas fa-dumbbell"></i> ჩემი ტრენერი</div><div style="color:#64748b;font-size:0.82rem;">იტვირთება...</div></div>
+        </div>` : ''}
+
+      <div style="background:rgba(2,6,23,0.6);padding:20px;border-radius:16px;border:1px solid #1e293b;">
+        <h3 style="font-size:0.7rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:#64748b;border-bottom:1px solid #1e293b;padding-bottom:10px;margin-bottom:16px;">პირადი ინფორმაცია</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+          ${profileField('სახელი და გვარი', member.firstName+' '+member.lastName)}
+          ${profileField('მეილი', member.email)}
+          ${profileField('ტელეფონი', member.phone || 'შევსებული არ არის')}
+          ${profileField('სტატუსი', isActive ? 'აქტიური წევრი' : 'არააქტიური')}
+          ${profileField('ბოლო ვიზიტი', member.lastVisit ? formatDT(member.lastVisit) : '—')}
+          ${profileField('სულ ვიზიტები', (member.totalVisits || 0)+' ვარჯიში')}
+        </div>
+      </div>
+
+      <div style="background:rgba(2,6,23,0.6);padding:20px;border-radius:16px;border:1px solid #1e293b;">
+        <div style="display:flex;align-items:center;gap:8px;border-bottom:1px solid #1e293b;padding-bottom:10px;margin-bottom:16px;">
+          <i class="fas fa-lock" style="color:#ef4444;font-size:0.85rem;"></i>
+          <h3 style="font-size:0.7rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:#64748b;margin:0;">პაროლის შეცვლა</h3>
+        </div>
+        <div id="pw-msg"></div>
+        <div style="max-width:420px;">
+          <div style="margin-bottom:12px;">
+            <label style="display:block;font-size:0.72rem;font-weight:700;color:#64748b;margin-bottom:6px;">მიმდინარე პაროლი</label>
+            <div style="position:relative;">
+              <i class="fas fa-lock" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#475569;font-size:0.8rem;"></i>
+              <input id="pw-current" type="password" placeholder="••••••••••••" class="form-input" style="font-size:0.88rem;">
+              <button type="button" onclick="window.togglePwVisibility('pw-current', this)" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:#475569;cursor:pointer;padding:4px;font-size:0.85rem;z-index:1;"><i class="fas fa-eye"></i></button>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+            <div>
+              <label style="display:block;font-size:0.72rem;font-weight:700;color:#64748b;margin-bottom:6px;">ახალი პაროლი</label>
+              <div style="position:relative;">
+                <i class="fas fa-key" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#475569;font-size:0.8rem;"></i>
+                <input id="pw-new" type="password" placeholder="••••••••••••" class="form-input" style="font-size:0.88rem;">
+                <button type="button" onclick="window.togglePwVisibility('pw-new', this)" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:#475569;cursor:pointer;padding:4px;font-size:0.85rem;z-index:1;"><i class="fas fa-eye"></i></button>
+              </div>
+            </div>
+            <div>
+              <label style="display:block;font-size:0.72rem;font-weight:700;color:#64748b;margin-bottom:6px;">გაიმეორეთ</label>
+              <div style="position:relative;">
+                <i class="fas fa-key" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#475569;font-size:0.8rem;"></i>
+                <input id="pw-confirm" type="password" placeholder="••••••••••••" class="form-input" style="font-size:0.88rem;">
+                <button type="button" onclick="window.togglePwVisibility('pw-confirm', this)" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:#475569;cursor:pointer;padding:4px;font-size:0.85rem;z-index:1;"><i class="fas fa-eye"></i></button>
+              </div>
+            </div>
+          </div>
+          <button onclick="window.changePassword()" style="display:inline-flex;align-items:center;gap:8px;padding:10px 20px;background:linear-gradient(135deg,#dc2626,#e11d48);color:white;border:none;border-radius:10px;font-weight:800;font-size:0.85rem;cursor:pointer;" id="pw-btn">
+            <i class="fas fa-save"></i> პაროლის განახლება
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+function profileField(label, value) {
+  return `<div><span style="color:#475569;font-size:0.75rem;display:block;">${label}</span><span style="color:#e2e8f0;font-weight:700;display:block;margin-top:2px;">${value}</span></div>`;
+}
+
+// ── Tab: Subscription ─────────────────────────────────────────────────────
+function renderSubscription() {
+  const isActive = effectiveStatus(member) === 'active';
+  const rDays = member?.subscriptionEndDate ? remainingDays(member.subscriptionEndDate) : 0;
+  return `
+    <div class="space-y-6 anim-in">
+      <div style="border-bottom:1px solid #1e293b;padding-bottom:16px;">
+        <h2 style="font-size:1.4rem;font-weight:900;color:white;">აბონემენტის დეტალები</h2>
+        <p style="color:#64748b;font-size:0.85rem;margin-top:4px;">მიმდინარე აბონემენტის პირობები</p>
+      </div>
+      ${member?.subscriptionType ? `
+        <div style="background:#020617;border:1px solid #1e293b;border-radius:16px;overflow:hidden;">
+          <div style="padding:20px 24px;border-bottom:1px solid #0f172a;background:rgba(15,23,42,0.3);display:flex;justify-content:space-between;align-items:start;">
+            <div>
+              <span style="font-size:0.65rem;font-weight:800;text-transform:uppercase;letter-spacing:0.1em;color:#ef4444;">მიმდინარე პაკეტი</span>
+              <h3 style="font-size:1.2rem;font-weight:900;color:white;margin-top:4px;">${subName(member.subscriptionType)}</h3>
+            </div>
+            ${isActive ? '<span class="badge-active">აქტიური</span>' : '<span class="badge-expired">ვადაგასული</span>'}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-y-5 gap-x-6 p-6">
+            ${subDetailRow('დაწყების თარიღი', formatD(member.subscriptionStartDate))}
+            ${subDetailRow('დასრულების თარიღი', formatD(member.subscriptionEndDate))}
+            ${subDetailRow('დარჩენილი დღეები', rDays > 0 ? rDays+' დღე' : 'ვადაგასულია')}
+            ${subDetailRow('დარჩენილი ვიზიტები', member.remainingVisits != null ? member.remainingVisits+' ვიზიტი' : 'ულიმიტო')}
+            ${subDetailRow('ღირებულება', member.subscriptionPrice ? member.subscriptionPrice+'₾' : '—')}
+          </div>
+        </div>
+        ${!isActive ? `<div style="padding:18px 16px;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.25);border-radius:14px;text-align:center;">
+          <div style="font-size:0.9rem;color:#f87171;font-weight:800;margin-bottom:14px;">
+            თქვენი აბონემენტი ვადაგასულია
+          </div>
+          <button class="btn-primary" style="max-width:280px;margin:0 auto;" onclick="setTab('renew')">
+            <i class="fas fa-rotate mr-2"></i> განახლება
+          </button>
+        </div>` : `
+        <div style="text-align:center;">
+          <button onclick="setTab('renew')" style="width:100%;max-width:280px;padding:12px 20px;border-radius:12px;
+                  background:transparent;border:1px solid #334155;color:#94a3b8;font-weight:800;font-size:0.85rem;cursor:pointer;">
+            <i class="fas fa-rotate mr-2"></i> ვადამდე განახლება
+          </button>
+        </div>`}
+      ` : `<div style="text-align:center;padding:40px 20px;color:#475569;">
+        <i class="fas fa-calendar-xmark" style="font-size:2.6rem;margin-bottom:16px;display:block;"></i>
+        <p style="margin-bottom:18px;">ამჟამად არ გაქვთ აბონემენტი.</p>
+        <button class="btn-primary" style="max-width:280px;margin:0 auto;" onclick="setTab('renew')">
+          <i class="fas fa-plus mr-2"></i> აბონემენტის შეძენა
+        </button>
+      </div>`}
+    </div>
+  `;
+}
+function subDetailRow(label, value) {
+  return `<div><span style="color:#475569;font-size:0.75rem;display:block;">${label}</span><p style="color:#e2e8f0;font-weight:800;margin-top:2px;">${value}</p></div>`;
+}
+
+// ── Flitt online payment (stage 1 — test mode, allowlisted members only) ────
+let flittPlans = [];
+let flittSelectedPlanId = null;
+
+// ── Tab: აბონემენტის განახლება ─────────────────────────────────────────────
+function renderRenew() {
+  const isActive = effectiveStatus(member) === 'active';
+  const rDays = member?.subscriptionEndDate ? remainingDays(member.subscriptionEndDate) : 0;
+
+  return `
+    <div class="space-y-5 anim-in">
+      <div style="border-bottom:1px solid #1e293b;padding-bottom:16px;">
+        <h2 style="font-size:1.35rem;font-weight:900;color:white;">აბონემენტის განახლება</h2>
+        <p style="color:#64748b;font-size:0.85rem;margin-top:4px;">აირჩიეთ პაკეტი და გადაიხადეთ ბარათით</p>
+      </div>
+
+      ${member?.subscriptionType ? `
+        <div style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:14px;
+                    background:${isActive ? 'rgba(16,185,129,0.07)' : 'rgba(239,68,68,0.07)'};
+                    border:1px solid ${isActive ? 'rgba(16,185,129,0.25)' : 'rgba(239,68,68,0.25)'};">
+          <i class="fas ${isActive ? 'fa-circle-check' : 'fa-circle-exclamation'}"
+             style="color:${isActive ? '#10b981' : '#ef4444'};font-size:1.1rem;"></i>
+          <div style="flex:1;min-width:0;">
+            <div style="font-weight:800;color:#e2e8f0;font-size:0.9rem;">${subName(member.subscriptionType)}</div>
+            <div style="color:#64748b;font-size:0.78rem;margin-top:1px;">
+              ${isActive ? `აქტიურია — დარჩა ${rDays} დღე` : 'ვადაგასულია'}
+            </div>
+          </div>
+        </div>
+      ` : ''}
+
+      ${flittMode === 'test' ? `
+        <div style="padding:8px 12px;border-radius:10px;background:rgba(245,158,11,0.12);
+                    border:1px solid rgba(245,158,11,0.3);color:#fbbf24;font-size:0.72rem;font-weight:800;text-align:center;">
+          სატესტო რეჟიმი — რეალური თანხა არ ჩამოიჭრება
+        </div>` : ''}
+
+      <div id="renew-body"></div>
+    </div>
+  `;
+}
+
+/**
+ * Sessions predating online payment have no server token. Rather than forcing a
+ * logout, ask for the password inline — one field, same page.
+ */
+function renderUnlockPrompt() {
+  return `
+    <div style="background:#020617;border:1px solid #1e293b;border-radius:16px;padding:20px;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+        <i class="fas fa-lock" style="color:#ef4444;"></i>
+        <h3 style="font-size:0.95rem;font-weight:900;color:white;margin:0;">დაადასტურეთ ვინაობა</h3>
+      </div>
+      <p style="color:#64748b;font-size:0.83rem;margin-bottom:14px;line-height:1.5;">
+        უსაფრთხოებისთვის გადახდამდე ერთხელ შეიყვანეთ პაროლი.
+      </p>
+      <div style="position:relative;margin-bottom:12px;">
+        <i class="fas fa-lock" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#475569;font-size:0.85rem;"></i>
+        <input id="unlock-pass" type="password" class="form-input" placeholder="პაროლი"
+               autocomplete="current-password" enterkeyhint="go"
+               onkeydown="if(event.key==='Enter')window.unlockPayments()">
+        <button type="button" class="pw-toggle-btn" onclick="window.togglePwVisibility('unlock-pass', this)">
+          <i class="fas fa-eye"></i>
+        </button>
+      </div>
+      <div id="unlock-error" style="display:none;margin-bottom:12px;padding:10px 14px;border-radius:10px;
+           background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:#f87171;font-size:0.82rem;font-weight:700;"></div>
+      <button id="unlock-btn" class="btn-primary" onclick="window.unlockPayments()">
+        <i class="fas fa-unlock mr-2"></i> გაგრძელება
+      </button>
+    </div>
+  `;
+}
+
+window.unlockPayments = async function () {
+  const input = document.getElementById('unlock-pass');
+  const btn = document.getElementById('unlock-btn');
+  const err = document.getElementById('unlock-error');
+  const pass = input?.value?.trim();
+  if (!pass) return;
+
+  const showErr = (msg) => { if (err) { err.textContent = msg; err.style.display = 'block'; } };
+  if (err) err.style.display = 'none';
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> მოწმდება...';
+
+  try {
+    const res = await fetch(`${API_BASE}/auth/session`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: session.email, password: pass }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showErr(data.error === 'Invalid credentials' ? 'პაროლი არასწორია' : (data.error || 'შეცდომა'));
+      return;
+    }
+    session.token = data.token;
+    flittEnabled = Boolean(data.flitt_enabled);
+    flittMode = data.flitt_mode || null;
+    session.flittEnabled = flittEnabled;
+    session.flittMode = flittMode;
+    localStorage.setItem('fh_member_session', JSON.stringify(session));
+    renderRenewBody();
+  } catch (_) {
+    showErr('კავშირის შეცდომა. სცადეთ ხელახლა.');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-unlock mr-2"></i> გაგრძელება';
+  }
+};
+
+function renderRenewBody() {
+  const wrap = document.getElementById('renew-body');
+  if (!wrap) return;
+
+  if (session && !session.token) { wrap.innerHTML = renderUnlockPrompt(); return; }
+
+  if (!flittEnabled) {
+    wrap.innerHTML = `
+      <div style="text-align:center;padding:40px 20px;color:#475569;">
+        <i class="fas fa-store-slash" style="font-size:2.4rem;margin-bottom:14px;display:block;"></i>
+        <p style="font-size:0.9rem;line-height:1.6;">ონლაინ გადახდა ამ ანგარიშზე ჯერ არ არის ხელმისაწვდომი.<br>
+        აბონემენტის განახლებისთვის მიმართეთ ადმინისტრატორს.</p>
+      </div>`;
+    return;
+  }
+
+  wrap.innerHTML = `
+    <div id="flitt-plans" style="display:grid;gap:10px;margin-bottom:16px;"></div>
+    <div id="flitt-error" style="display:none;margin-bottom:12px;padding:10px 14px;border-radius:10px;
+         background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:#f87171;font-size:0.82rem;font-weight:700;"></div>
+    <button id="flitt-pay-btn" class="btn-primary" onclick="window.startFlittPayment()" disabled>
+      <i class="fas fa-credit-card mr-2"></i> გადახდა
+    </button>
+  `;
+  loadFlittPlans();
+}
+
+async function loadFlittPlans() {
+  if (!flittEnabled) return;
+  try {
+    const snap = await getDocs(collection(db, 'subscription_plans'));
+    flittPlans = snap.docs
+      .map(d => ({ id: d.id, ...d.data() }))
+      .filter(p => p.active !== false)
+      .sort((a, b) => (a.order || 99) - (b.order || 99));
+  } catch (_) {
+    flittPlans = [];
+  }
+  renderFlittPlans();
+}
+
+function planMeta(p) {
+  const bits = [];
+  if (p.remainingVisits != null) bits.push(`${p.remainingVisits} ვიზიტი`);
+  else bits.push('ულიმიტო');
+  if (p.durationDays) bits.push(p.durationDays === 1 ? '1 დღე' : `${p.durationDays} დღე`);
+  return bits.join(' • ');
+}
+
+function renderFlittPlans() {
+  const wrap = document.getElementById('flitt-plans');
+  if (!wrap) return;
+  if (!flittPlans.length) {
+    wrap.innerHTML = '<div style="color:#475569;font-size:0.85rem;text-align:center;padding:20px;">ტარიფები ვერ ჩაიტვირთა.</div>';
+    return;
+  }
+  // Whole card is the tap target — small radio dots are painful on a phone.
+  wrap.innerHTML = flittPlans.map(p => {
+    const sel = flittSelectedPlanId === p.id;
+    return `
+      <button type="button" onclick="window.selectFlittPlan('${p.id}')"
+        style="display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:16px;
+             border:2px solid ${sel ? '#ef4444' : '#1e293b'};border-radius:14px;cursor:pointer;
+             background:${sel ? 'rgba(239,68,68,0.08)' : '#0b1220'};transition:all .15s;
+             -webkit-tap-highlight-color:transparent;">
+        <span style="width:22px;height:22px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;
+                     justify-content:center;border:2px solid ${sel ? '#ef4444' : '#334155'};
+                     background:${sel ? '#ef4444' : 'transparent'};">
+          ${sel ? '<i class="fas fa-check" style="color:#fff;font-size:0.65rem;"></i>' : ''}
+        </span>
+        <span style="flex:1;min-width:0;">
+          <span style="display:block;font-weight:800;color:#e2e8f0;font-size:0.95rem;">${p.name}</span>
+          <span style="display:block;color:#64748b;font-size:0.76rem;margin-top:2px;">${planMeta(p)}</span>
+        </span>
+        <span style="font-weight:900;color:#10b981;font-size:1.05rem;white-space:nowrap;">${p.price}₾</span>
+      </button>`;
+  }).join('');
+}
+
+window.selectFlittPlan = function (planId) {
+  flittSelectedPlanId = planId;
+  const btn = document.getElementById('flitt-pay-btn');
+  if (btn) btn.disabled = false;
+  renderFlittPlans();
+};
+
+function showFlittError(message) {
+  const el = document.getElementById('flitt-error');
+  if (!el) return;
+  el.textContent = message;
+  el.style.display = 'block';
+}
+
+window.startFlittPayment = async function () {
+  const btn = document.getElementById('flitt-pay-btn');
+  const errEl = document.getElementById('flitt-error');
+  if (!btn || btn.disabled) return;
+  if (!flittSelectedPlanId) { showFlittError('აირჩიეთ აბონემენტი'); return; }
+  if (errEl) errEl.style.display = 'none';
+
+  // Guard against a double click creating two payment attempts.
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> მიმდინარეობს...';
+
+  try {
+    const res = await fetch(`${API_BASE}/payments/flitt/checkout`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${session.token}`,
+      },
+      // Only the plan id travels — the server decides the amount.
+      body: JSON.stringify({ membership_plan_id: flittSelectedPlanId }),
+    });
+    const data = await res.json();
+
+    if (!res.ok) {
+      showFlittError(data.error || 'გადახდის დაწყება ვერ მოხერხდა');
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-credit-card mr-2"></i> Flitt-ით გადახდა';
+      return;
+    }
+
+    localStorage.setItem('fh_flitt_pending', data.payment_id);
+    window.location.href = data.checkout_url;
+  } catch (_) {
+    showFlittError('კავშირის შეცდომა. სცადეთ ხელახლა.');
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-credit-card mr-2"></i> Flitt-ით გადახდა';
+  }
+};
+
+// ── Tab: QR Check-in ──────────────────────────────────────────────────────
+function renderQrTab() {
+  return `
+    <div class="space-y-6 anim-in">
+      <div style="border-bottom:1px solid #1e293b;padding-bottom:16px;">
+        <h2 style="font-size:1.4rem;font-weight:900;color:white;">QR სკანირება — შესვლა</h2>
+        <p style="color:#64748b;font-size:0.85rem;margin-top:4px;">Fit Manager-ში განთავსებულ QR კოდს დაასკანერეთ ქვემოთ</p>
+      </div>
+      <div id="checkin-result-area"></div>
+      <div id="qr-scanner-wrap" style="max-width:480px;margin:0 auto;">
+        <div id="qr-reader" style="border-radius:16px;overflow:hidden;background:#020617;"></div>
+        <p style="text-align:center;color:#475569;font-size:0.8rem;margin-top:12px;"><i class="fas fa-info-circle mr-1"></i> სკანირება ავტომატურია. კამერა მიმართეთ QR კოდისკენ.</p>
+      </div>
+    </div>
+  `;
+}
+
+function startQrScanner() {
+  if (qrScannerRunning) return;
+  const el = document.getElementById('qr-reader');
+  if (!el) return;
+  try {
+    qrScanner = new Html5Qrcode('qr-reader');
+    qrScanner.start(
+      { facingMode: 'environment' },
+      { fps: 10, qrbox: { width: 280, height: 280 } },
+      (decoded) => {
+        stopQrScanner();
+        handleScannedQr(decoded);
+      },
+      () => {}
+    ).then(() => { qrScannerRunning = true; }).catch(err => {
+      el.innerHTML = `<div style="padding:32px;text-align:center;color:#f87171;font-size:0.85rem;"><i class="fas fa-video-slash" style="font-size:2rem;margin-bottom:12px;display:block;"></i>კამერაზე წვდომა ვერ მოხერხდა. შეამოწმეთ ბრაუზერის ნებართვები.</div>`;
+    });
+  } catch(e) {
+    el.innerHTML = `<div style="padding:24px;text-align:center;color:#64748b;">QR სკანერი ვერ ჩაიტვირთა</div>`;
+  }
+}
+
+function stopQrScanner() {
+  if (qrScanner) {
+    const sc = qrScanner;
+    qrScanner = null;
+    qrScannerRunning = false;
+    sc.stop().then(() => sc.clear().catch(()=>{})).catch(() => { try { sc.clear(); } catch(_){} });
+  } else {
+    qrScannerRunning = false;
+  }
+}
+
+async function handleScannedQr(decoded) {
+  // Extract checkin token from decoded string (may be full URL or just token)
+  let token = decoded;
+  try {
+    const url = new URL(decoded);
+    token = url.searchParams.get('checkin') || decoded;
+  } catch(_) {}
+  await autoProcessCheckin(token);
+}
+
+async function autoProcessCheckin(gymToken) {
+  if (!gymToken) return;
+
+  // Guard 1: a scan already being processed must not start a second one.
+  if (checkinInProgress) return;
+
+  // Guard 2: ignore the same token seen again within a short window. Covers the
+  // scanner's repeated callbacks AND a page refresh landing on a ?checkin= URL.
+  const nowMs = Date.now();
+  if (gymToken === lastProcessedToken && (nowMs - lastProcessedAt) < 60000) {
+    return;
+  }
+
+  checkinInProgress = true;
+  const resultEl = document.getElementById('checkin-result-area');
+  if (resultEl) resultEl.innerHTML = `<div style="text-align:center;padding:24px;color:#94a3b8;"><i class="fas fa-spinner fa-spin mr-2"></i>მოწმდება...</div>`;
+
+  try {
+    // 1. Validate gym QR token
+    const qrDoc = await getDoc(doc(db, 'gym_settings', 'gym_qr_config'));
+    if (!qrDoc.exists() || qrDoc.data().token !== gymToken) {
+      showCheckinResult('rejected', null, 'QR კოდი არასწორია', 'invalid_qr');
+      await logCheckin('rejected', 'invalid_qr', gymToken);
+      return;
+    }
+
+    // 2. Get fresh member data
+    const mDoc = await getDoc(doc(db, 'members', session.memberId));
+    if (!mDoc.exists()) {
+      showCheckinResult('rejected', null, 'მომხმარებელი ვერ მოიძებნა', 'no_member');
+      return;
+    }
+    const m = { id: mDoc.id, ...mDoc.data() };
+
+    // 3. Apply check-in logic (mirrors existing app logic)
+    const now = new Date();
+    const hour = now.getHours();
+    let result = 'approved', reason = '';
+
+    if (m.status !== 'active') {
+      result = 'denied'; reason = 'inactive_subscription';
+    } else if (m.subscriptionEndDate && now > new Date(m.subscriptionEndDate)) {
+      result = 'denied'; reason = 'expired_subscription';
+      await updateDoc(doc(db, 'members', m.id), { status: 'expired' });
+    } else if (m.remainingVisits !== null && m.remainingVisits <= 0) {
+      result = 'denied'; reason = 'no_visits';
+      await updateDoc(doc(db, 'members', m.id), { status: 'expired' });
+    } else if (m.subscriptionType === 'morning' && (hour < 9 || hour >= 16)) {
+      result = 'denied'; reason = 'time_restriction';
+    }
+
+    // Mark this token handled BEFORE the write, so any repeat callback that is
+    // already queued is rejected by Guard 2 rather than deducting again.
+    lastProcessedToken = gymToken;
+    lastProcessedAt = Date.now();
+
+    // 4. If approved, update member stats
+    let remainingAfter = m.remainingVisits; // unchanged unless approved & limited
+    if (result === 'approved') {
+      const updates = { lastVisit: now.toISOString(), totalVisits: (m.totalVisits || 0) + 1 };
+      if (m.remainingVisits !== null) {
+        updates.remainingVisits = m.remainingVisits - 1;
+        remainingAfter = updates.remainingVisits;
+        if (updates.remainingVisits <= 0) updates.status = 'expired';
+      }
+      await updateDoc(doc(db, 'members', m.id), updates);
+    }
+
+    // 5. Log check-in — record visits left after this entry
+    await logCheckin(result, reason, gymToken, m, remainingAfter);
+
+    // 6. Show result
+    showCheckinResult(result, m, reasonText(reason), reason);
+
+  } catch(err) {
+    console.error('checkin error', err);
+    // A failed attempt should be retryable, so forget the token on error.
+    if (lastProcessedToken === gymToken) { lastProcessedToken = null; }
+    if (resultEl) resultEl.innerHTML = `<div style="text-align:center;padding:24px;color:#f87171;">შეცდომა. სცადეთ ხელახლა.</div>`;
+  } finally {
+    checkinInProgress = false;
+  }
+}
+
+function reasonText(r) {
+  const map = {
+    expired_subscription: 'აბონემენტი ვადაგასულია',
+    inactive_subscription: 'აბონემენტი არ არის აქტიური',
+    no_visits: 'ვიზიტები ამოწურულია',
+    invalid_qr: 'QR კოდი არასწორია',
+    time_restriction: 'მხოლოდ 09:00–16:00 (დილის აბონემენტი)',
+    no_member: 'მომხმარებელი ვერ მოიძებნა'
+  };
+  return map[r] || r;
+}
+
+function showCheckinResult(result, m, message, reason) {
+  const el = document.getElementById('checkin-result-area');
+  if (!el) return;
+  // Hide scanner after result
+  const wrap = document.getElementById('qr-scanner-wrap');
+  if (wrap) wrap.style.display = 'none';
+  const approved = result === 'approved';
+  const rDays = m?.subscriptionEndDate ? remainingDays(m.subscriptionEndDate) : 0;
+  el.innerHTML = `
+    <div class="${approved ? 'checkin-result-approved' : 'checkin-result-rejected'} anim-in">
+      <div class="checkin-headline" style="color:${approved ? '#10b981' : '#ef4444'};margin-bottom:12px;">
+        ${approved ? '✅ შესვლა<br>დადასტურებულია' : '❌ შესვლა<br>უარყოფილია'}
+      </div>
+      ${m ? `<p style="font-size:1rem;font-weight:800;color:#e2e8f0;margin-bottom:8px;">${m.firstName} ${m.lastName}</p>` : ''}
+      ${approved ? `
+        <p style="color:#94a3b8;font-size:0.85rem;margin-bottom:2px;">აბონემენტი: <strong style="color:#e2e8f0;">${subName(m?.subscriptionType)}</strong></p>
+        ${rDays > 0 ? `<p style="color:#94a3b8;font-size:0.85rem;margin-bottom:2px;">დარჩენილი დღეები: <strong style="color:#e2e8f0;">${rDays}</strong></p>` : ''}
+        ${m?.remainingVisits != null ? `<p style="color:#94a3b8;font-size:0.85rem;">დარჩენილი ვიზიტები: <strong style="color:#e2e8f0;">${Math.max(0, (m.remainingVisits||0) - 1)}</strong></p>` : ''}
+      ` : `
+        ${message ? `<p style="color:#f87171;font-size:0.88rem;margin-top:8px;">მიზეზი: <strong>${message}</strong></p>` : ''}
+      `}
+      <button onclick="retryCheckin()" style="margin-top:20px;padding:10px 24px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:10px;color:#e2e8f0;font-weight:700;cursor:pointer;font-size:0.85rem;">ხელახლა სცადე</button>
+    </div>
+  `;
+}
+
+window.retryCheckin = function() {
+  const el = document.getElementById('checkin-result-area');
+  if (el) el.innerHTML = '';
+  const wrap = document.getElementById('qr-scanner-wrap');
+  if (wrap) wrap.style.display = '';
+  startQrScanner();
+};
+
+async function logCheckin(result, reason, gymToken, m, remainingAfter = undefined) {
+  try {
+    await addDoc(collection(db, 'check_ins'), {
+      memberId: session.memberId,
+      memberName: m ? `${m.firstName} ${m.lastName}`.trim() : (session.firstName+' '+session.lastName),
+      phone: m?.phone || '—',
+      personalId: m?.personalId || '—',
+      subscriptionStatus: m ? effectiveStatus(m) : 'unknown',
+      subscriptionType: m?.subscriptionType || '—',
+      subscriptionStartDate: m?.subscriptionStartDate || null,
+      subscriptionEndDate: m?.subscriptionEndDate || null,
+      subscriptionPrice: m?.subscriptionPrice != null ? m.subscriptionPrice : null,
+      // Visits left AFTER this check-in. null = unlimited.
+      remainingVisits: remainingAfter !== undefined ? remainingAfter : (m?.remainingVisits ?? null),
+      result,
+      reason: reason || '',
+      qrToken: gymToken || '',
+      checkInTime: new Date().toISOString(),
+      source: 'member_portal'
+    });
+  } catch(_) {}
+}
+
+// ── Tab: Visits ────────────────────────────────────────────────────────────
+function renderVisits() {
+  return `
+    <div class="space-y-6 anim-in">
+      <div style="border-bottom:1px solid #1e293b;padding-bottom:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+        <div>
+          <h2 style="font-size:1.4rem;font-weight:900;color:white;">ვიზიტების ისტორია</h2>
+          <p style="color:#64748b;font-size:0.85rem;margin-top:4px;">QR სკანირებით დაფიქსირებული შესვლები</p>
+        </div>
+      </div>
+      ${visits.length === 0 ? `
+        <div style="text-align:center;padding:48px;color:#475569;">
+          <i class="fas fa-history" style="font-size:3rem;margin-bottom:16px;display:block;"></i>
+          <p>ვიზიტების ისტორია ცარიელია</p>
+        </div>
+      ` : `
+        <div class="space-y-3 max-h-96 overflow-y-auto pr-1">
+          ${visits.map(v => `
+            <div class="${v.result==='approved' ? 'visit-card-approved' : 'visit-card-rejected'} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div style="width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:${v.result==='approved' ? 'rgba(16,185,129,0.2)' : 'rgba(239,68,68,0.2)'};flex-shrink:0;">
+                  <i class="fas fa-${v.result==='approved' ? 'check' : 'times'}" style="color:${v.result==='approved' ? '#10b981' : '#ef4444'};font-size:0.85rem;"></i>
+                </div>
+                <div>
+                  <p style="font-weight:800;font-size:0.9rem;color:#e2e8f0;">${formatDT(v.checkInTime)}</p>
+                  <p style="font-size:0.72rem;color:#64748b;margin-top:2px;text-transform:uppercase;letter-spacing:0.05em;">წყარო: QR სკანერი</p>
+                </div>
+              </div>
+              <div style="text-align:right;">
+                <span style="font-size:0.78rem;font-weight:800;padding:3px 10px;border-radius:9999px;background:${v.result==='approved' ? 'rgba(16,185,129,0.2)' : 'rgba(239,68,68,0.2)'};color:${v.result==='approved' ? '#10b981' : '#f87171'};">
+                  ${v.result==='approved' ? 'შესვლა დადასტურებულია' : 'შესვლა უარყოფილია'}
+                </span>
+                ${v.reason ? `<p style="font-size:0.75rem;color:#f87171;margin-top:4px;">${reasonText(v.reason)}</p>` : ''}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `}
+    </div>
+  `;
+}
+
+// ── Tab: Payments ──────────────────────────────────────────────────────────
+function renderPayments() {
+  return `
+    <div class="space-y-6 anim-in">
+      <div style="border-bottom:1px solid #1e293b;padding-bottom:16px;">
+        <h2 style="font-size:1.4rem;font-weight:900;color:white;">გადახდების ისტორია</h2>
+        <p style="color:#64748b;font-size:0.85rem;margin-top:4px;">დაფიქსირებული გადახდები</p>
+      </div>
+      ${payments.length === 0 ? `
+        <div style="text-align:center;padding:48px;color:#475569;">
+          <i class="fas fa-credit-card" style="font-size:3rem;margin-bottom:16px;display:block;"></i>
+          <p>გადახდების ისტორია ცარიელია</p>
+        </div>
+      ` : `
+        <div style="overflow-x:auto;border:1px solid #1e293b;border-radius:14px;">
+          <table style="width:100%;border-collapse:collapse;font-size:0.875rem;">
+            <thead>
+              <tr style="background:#020617;">
+                <th style="padding:12px 16px;text-align:left;color:#64748b;font-size:0.7rem;font-weight:800;text-transform:uppercase;letter-spacing:0.07em;">თარიღი</th>
+                <th style="padding:12px 16px;text-align:left;color:#64748b;font-size:0.7rem;font-weight:800;text-transform:uppercase;letter-spacing:0.07em;">თანხა</th>
+                <th style="padding:12px 16px;text-align:left;color:#64748b;font-size:0.7rem;font-weight:800;text-transform:uppercase;letter-spacing:0.07em;">აბონემენტი</th>
+                <th style="padding:12px 16px;text-align:left;color:#64748b;font-size:0.7rem;font-weight:800;text-transform:uppercase;letter-spacing:0.07em;">მეთოდი</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${payments.map(p => `
+                <tr style="border-top:1px solid #1e293b;">
+                  <td style="padding:12px 16px;color:#94a3b8;">${formatD(p.createdAt)}</td>
+                  <td style="padding:12px 16px;color:#ef4444;font-weight:800;">${p.amount || 0}₾</td>
+                  <td style="padding:12px 16px;color:#e2e8f0;font-weight:700;">${p.subscriptionName || subName(p.subscriptionType) || '—'}</td>
+                  <td style="padding:12px 16px;color:#64748b;">${p.paymentMethod || '—'}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `}
+    </div>
+  `;
+}
+
+// ── Tab: Subscription History ─────────────────────────────────────────────
+function renderHistory() {
+  return `
+    <div class="space-y-6 anim-in">
+      <div style="border-bottom:1px solid #1e293b;padding-bottom:16px;">
+        <h2 style="font-size:1.4rem;font-weight:900;color:white;">აბონემენტის ისტორია</h2>
+        <p style="color:#64748b;font-size:0.85rem;margin-top:4px;">გააქტიურებები და განახლებები</p>
+      </div>
+      ${subHistory.length === 0 ? `
+        <div style="text-align:center;padding:48px;color:#475569;">
+          <i class="fas fa-clock-rotate-left" style="font-size:3rem;margin-bottom:16px;display:block;"></i>
+          <p>ისტორია ცარიელია</p>
+        </div>
+      ` : `
+        <div class="space-y-4 max-h-96 overflow-y-auto pr-1">
+          ${subHistory.map(h => `
+            <div style="background:#020617;border:1px solid #1e293b;border-radius:14px;padding:16px 20px;">
+              <div class="flex items-start justify-between gap-3 flex-wrap">
+                <div>
+                  <p style="font-size:0.68rem;font-weight:800;text-transform:uppercase;letter-spacing:0.07em;color:#ef4444;">${h.type === 'membership_registration' ? 'გააქტიურება' : 'განახლება'}</p>
+                  <p style="font-weight:900;color:white;font-size:1rem;margin-top:2px;">${h.subscriptionName || subName(h.subscriptionType)}</p>
+                </div>
+                <span style="font-weight:800;font-size:1.1rem;color:#ef4444;">${h.amount}₾</span>
+              </div>
+              <div class="grid grid-cols-2 gap-3 mt-4 text-sm">
+                ${h.subscriptionStartDate ? `<div><span style="color:#475569;font-size:0.75rem;">დასაწყისი</span><p style="color:#e2e8f0;font-weight:700;">${formatD(h.subscriptionStartDate)}</p></div>` : ''}
+                ${h.subscriptionEndDate ? `<div><span style="color:#475569;font-size:0.75rem;">დასასრული</span><p style="color:#e2e8f0;font-weight:700;">${formatD(h.subscriptionEndDate)}</p></div>` : ''}
+                <div><span style="color:#475569;font-size:0.75rem;">ოპერაცია</span><p style="color:#94a3b8;font-size:0.82rem;">${formatD(h.createdAt)}</p></div>
+                ${h.paymentMethod ? `<div><span style="color:#475569;font-size:0.75rem;">გადახდა</span><p style="color:#94a3b8;">${h.paymentMethod}</p></div>` : ''}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `}
+    </div>
+  `;
+}
+
+// ── Tab: My Workouts (trainer calendar) ────────────────────────────────────
+const M_MONTHS = ['იანვარი','თებერვალი','მარტი','აპრილი','მაისი','ივნისი','ივლისი','აგვისტო','სექტემბერი','ოქტომბერი','ნოემბერი','დეკემბერი'];
+function mYmd(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+
+function renderWorkouts() {
+  const hasTrainer = member?.trainerServiceEnabled && member?.trainerId;
+  const todayStr = mYmd(new Date());
+  const upcoming = mySessions.filter(s => s.sessionDate >= todayStr).sort((a,b)=>(a.sessionDate+a.startTime).localeCompare(b.sessionDate+b.startTime));
+  const past = mySessions.filter(s => s.sessionDate < todayStr).sort((a,b)=>(b.sessionDate+b.startTime).localeCompare(a.sessionDate+a.startTime));
+  return `
+    <div class="space-y-6 anim-in">
+      <div style="border-bottom:1px solid #1e293b;padding-bottom:16px;">
+        <h2 style="font-size:1.4rem;font-weight:900;color:white;">ჩემი ვარჯიშები</h2>
+        <p style="color:#64748b;font-size:0.85rem;margin-top:4px;">ტრენერის მიერ დანიშნული სეანსები</p>
+      </div>
+      ${!hasTrainer ? `<div style="text-align:center;padding:40px;color:#475569;"><i class="fas fa-dumbbell" style="font-size:2.5rem;margin-bottom:14px;display:block;"></i>თქვენ არ გყავთ მიბმული ტრენერი. გთხოვთ მიმართოთ ადმინისტრატორს.</div>` : `
+        ${mySessions.length===0 ? `<div style="text-align:center;padding:40px;color:#475569;">ჯერ არ გაქვთ დანიშნული ვარჯიშები</div>` : `
+          ${upcoming.length>0 ? `<div>
+            <h3 style="font-size:0.78rem;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:#34d399;margin-bottom:10px;"><i class="fas fa-arrow-right"></i> მომავალი ვარჯიშები</h3>
+            <div class="space-y-3">${upcoming.map(s=>sessionCard(s,true)).join('')}</div>
+          </div>` : ''}
+          ${past.length>0 ? `<div style="margin-top:24px;">
+            <h3 style="font-size:0.78rem;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:#64748b;margin-bottom:10px;"><i class="fas fa-clock-rotate-left"></i> წარსული ვარჯიშები</h3>
+            <div class="space-y-3 max-h-80 overflow-y-auto pr-1">${past.map(s=>sessionCard(s,false)).join('')}</div>
+          </div>` : ''}
+        `}
+      `}
+    </div>`;
+}
+function sessionCard(s, upcoming){
+  const isToday = s.sessionDate === mYmd(new Date());
+  return `<div style="background:#020617;border:1px solid ${isToday?'#ef4444':'#1e293b'};border-radius:12px;padding:14px 16px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+      <div style="font-weight:800;color:${isToday?'#ef4444':'#e2e8f0'};font-size:0.95rem;">
+        ${isToday?'🔴 დღეს — ':''}${formatD(s.sessionDate)} &bull; ${s.startTime||''}${s.endTime?'–'+s.endTime:''}
+      </div>
+      <span style="font-size:0.72rem;font-weight:700;padding:3px 10px;border-radius:9999px;background:rgba(239,68,68,0.12);color:#f87171;">${s.sessionType||'ვარჯიში'}</span>
+    </div>
+    <div style="font-size:0.8rem;color:#94a3b8;margin-top:8px;">
+      <i class="fas fa-user-tie" style="font-size:0.72rem;"></i> ტრენერი: <strong style="color:#e2e8f0;">${s.trainerName||'—'}</strong>
+    </div>
+    ${s.notes?`<div style="font-size:0.8rem;color:#64748b;margin-top:4px;"><i class="fas fa-note-sticky" style="font-size:0.72rem;"></i> ${s.notes}</div>`:''}
+  </div>`;
+}
+
+// ── Tab: My Status (subscription + trainer payment) ────────────────────────
+function renderStatus() {
+  const isActive = effectiveStatus(member) === 'active';
+  const rDays = member?.subscriptionEndDate ? remainingDays(member.subscriptionEndDate) : 0;
+  const hasTrainer = member?.trainerServiceEnabled && member?.trainerId;
+  const mk = `${new Date().getFullYear()}-${String(new Date().getMonth()+1).padStart(2,'0')}`;
+  const paidThisMonth = myTrainerPayments.some(p => p.paymentMonth === mk && p.status === 'paid');
+  const history = [...myTrainerPayments].filter(p=>p.status==='paid').sort((a,b)=>(b.paymentDate||'').localeCompare(a.paymentDate||''));
+  return `
+    <div class="space-y-6 anim-in">
+      <div style="border-bottom:1px solid #1e293b;padding-bottom:16px;">
+        <h2 style="font-size:1.4rem;font-weight:900;color:white;">ჩემი სტატუსი</h2>
+        <p style="color:#64748b;font-size:0.85rem;margin-top:4px;">აბონემენტი და ტრენერის გადახდები</p>
+      </div>
+      <div style="background:#020617;border:1px solid #1e293b;border-radius:14px;padding:18px;">
+        <h3 style="font-size:0.72rem;font-weight:800;text-transform:uppercase;color:#64748b;margin-bottom:12px;">აქტიური აბონემენტი</h3>
+        <div class="grid grid-cols-2 gap-4">
+          <div><span style="color:#475569;font-size:0.75rem;">ტიპი</span><p style="color:#e2e8f0;font-weight:800;">${subName(member?.subscriptionType)}</p></div>
+          <div><span style="color:#475569;font-size:0.75rem;">სტატუსი</span><p>${isActive?'<span class="badge-active">აქტიური</span>':'<span class="badge-expired">ვადაგასული</span>'}</p></div>
+          <div><span style="color:#475569;font-size:0.75rem;">ვადა</span><p style="color:#e2e8f0;font-weight:700;">${formatD(member?.subscriptionEndDate)}</p></div>
+          <div><span style="color:#475569;font-size:0.75rem;">დარჩენილი</span><p style="color:#e2e8f0;font-weight:700;">${rDays>0?rDays+' დღე':'—'}${member?.remainingVisits!=null?' / '+member.remainingVisits+' ვიზიტი':''}</p></div>
+        </div>
+      </div>
+      ${hasTrainer ? `
+        <div style="background:#020617;border:1px solid ${paidThisMonth?'#1e293b':'rgba(239,68,68,0.3)'};border-radius:14px;padding:18px;">
+          <h3 style="font-size:0.72rem;font-weight:800;text-transform:uppercase;color:#64748b;margin-bottom:12px;">ტრენერის მომსახურება — ${M_MONTHS[new Date().getMonth()]}</h3>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+            <span style="color:#94a3b8;font-size:0.9rem;">მიმდინარე თვის გადახდა</span>
+            ${paidThisMonth ? '<span class="badge-active" style="font-size:0.85rem;padding:4px 14px;">✅ გადახდილია</span>' : '<span class="badge-expired" style="font-size:0.85rem;padding:4px 14px;">❌ გადაუხდელია</span>'}
+          </div>
+        </div>
+        <div>
+          <h3 style="font-size:0.78rem;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:#64748b;margin-bottom:10px;">გადახდების ისტორია</h3>
+          ${history.length===0 ? `<div style="text-align:center;padding:30px;color:#475569;">გადახდები ჯერ არ დაფიქსირებულა</div>` : `
+            <div class="space-y-2">${history.map(p=>`
+              <div style="background:#020617;border:1px solid #1e293b;border-radius:12px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;">
+                <div><div style="font-weight:700;color:#e2e8f0;">${p.paymentMonth}</div>
+                <div style="font-size:0.75rem;color:#64748b;margin-top:2px;">${formatD(p.paymentDate)}${p.note?' &bull; '+p.note:''}</div></div>
+                <span style="color:#34d399;font-weight:800;">${p.amount}₾</span>
+              </div>`).join('')}</div>`}
+        </div>
+      ` : `<div style="text-align:center;padding:30px;color:#475569;"><i class="fas fa-user-tie" style="font-size:2rem;margin-bottom:12px;display:block;"></i>ტრენერის მომსახურება არ გაქვთ გააქტიურებული</div>`}
+    </div>`;
+}
+
+// ── Logout ─────────────────────────────────────────────────────────────────
+window.changePassword = async function() {
+  const cur = document.getElementById('pw-current')?.value?.trim();
+  const nw = document.getElementById('pw-new')?.value?.trim();
+  const cf = document.getElementById('pw-confirm')?.value?.trim();
+  const msgEl = document.getElementById('pw-msg');
+  const btn = document.getElementById('pw-btn');
+
+  function showPwMsg(text, ok) {
+    if (!msgEl) return;
+    msgEl.innerHTML = `<div style="margin-bottom:12px;padding:10px 14px;border-radius:10px;font-size:0.82rem;font-weight:700;background:${ok ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.1)'};border:1px solid ${ok ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.3)'};color:${ok ? '#34d399' : '#f87171'};display:flex;gap:8px;align-items:center;"><i class="fas fa-${ok ? 'check-circle' : 'exclamation-circle'}"></i>${text}</div>`;
+  }
+
+  if (!cur || !nw || !cf) { showPwMsg('შეავსეთ ყველა ველი', false); return; }
+  if (nw !== cf) { showPwMsg('ახალი პაროლები არ ემთხვევა', false); return; }
+  if (nw.length < 3) { showPwMsg('პაროლი ძალიან მოკლეა', false); return; }
+
+  btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> მიმდინარეობს...';
+  try {
+    const mDoc = await getDoc(doc(db, 'members', session.memberId));
+    if (!mDoc.exists()) { showPwMsg('მომხმარებელი ვერ მოიძებნა', false); return; }
+    const m = mDoc.data();
+    // check password field first, fall back to personalId for existing users
+    const currentValid = m.password ? m.password === cur : m.personalId === cur;
+    if (!currentValid) { showPwMsg('მიმდინარე პაროლი არასწორია', false); return; }
+    await updateDoc(doc(db, 'members', session.memberId), { password: nw });
+    showPwMsg('პაროლი წარმატებით შეიცვალა!', true);
+    showPasswordSuccessOverlay();
+    document.getElementById('pw-current').value = '';
+    document.getElementById('pw-new').value = '';
+    document.getElementById('pw-confirm').value = '';
+  } catch(e) {
+    showPwMsg('შეცდომა. სცადეთ ხელახლა.', false);
+  } finally {
+    btn.disabled = false; btn.innerHTML = '<i class="fas fa-save"></i> პაროლის განახლება';
+  }
+};
+
+window.togglePwVisibility = function(inputId, btn) {
+  const inp = document.getElementById(inputId);
+  if (!inp) return;
+  const show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  btn.innerHTML = show ? '<i class="fas fa-eye-slash"></i>' : '<i class="fas fa-eye"></i>';
+};
+
+function showPasswordSuccessOverlay() {
+  const overlay = document.createElement('div');
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:99999;display:flex;align-items:center;justify-content:center;animation:fadeIn 0.2s ease;';
+  overlay.innerHTML = `
+    <div style="background:#0f172a;border:1px solid rgba(16,185,129,0.4);border-radius:20px;padding:32px 40px;text-align:center;max-width:360px;animation:scaleIn 0.25s ease;">
+      <div style="width:64px;height:64px;background:rgba(16,185,129,0.15);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;border:2px solid #10b981;">
+        <i class="fas fa-check" style="color:#10b981;font-size:1.5rem;"></i>
+      </div>
+      <div style="font-size:1.2rem;font-weight:900;color:#f1f5f9;margin-bottom:8px;">პაროლი განახლდა!</div>
+      <div style="color:#94a3b8;font-size:0.88rem;margin-bottom:20px;">პაროლი წარმატებით შეიცვალა.</div>
+      <button onclick="this.closest('[style*=fixed]').remove()" style="padding:10px 28px;background:linear-gradient(135deg,#10b981,#059669);color:white;border:none;border-radius:10px;font-weight:800;cursor:pointer;">OK</button>
+    </div>`;
+  if (!document.getElementById('pw-anim-style')) {
+    const s = document.createElement('style');
+    s.id = 'pw-anim-style';
+    s.textContent = '@keyframes fadeIn{from{opacity:0}to{opacity:1}}@keyframes scaleIn{from{opacity:0;transform:scale(0.85)}to{opacity:1;transform:scale(1)}}';
+    document.head.appendChild(s);
+  }
+  document.body.appendChild(overlay);
+  setTimeout(() => overlay.remove(), 2500);
+}
+
+window.doLogout = function() {
+  stopListeners();
+  stopQrScanner();
+  session = null; member = null; visits = []; payments = []; subHistory = [];
+  localStorage.removeItem('fh_member_session');
+  window.location.href = './';
+};
+</script>
+</body>
+</html>
