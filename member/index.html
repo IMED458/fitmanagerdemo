@@ -3,15 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <script src="../assets/js/demo/seed.js"></script>
-  <script src="../assets/js/demo/store.js"></script>
-  <script defer src="../assets/js/demo/demo-ui.js"></script>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <script src="../assets/js/demo/store.js?v=71"></script>
+  <script src="../assets/js/coaching.js?v=71"></script>
+  <script defer src="../assets/js/demo/demo-ui.js?v=71"></script>
+  <link rel="stylesheet" href="../assets/css/coaching.css?v=71">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Fit Manager — პირადი კაბინეტი</title>
   <link rel="manifest" href="manifest.json">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Fit Manager">
-  <link rel="apple-touch-icon" href="../fitmanager-logo.png">
+  <link rel="icon" type="image/svg+xml" href="../fitmanager-logo.svg">
+  <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
   <meta name="theme-color" content="#020617">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -27,17 +30,17 @@
     body { background: #020617; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
     .tab-btn { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; font-weight: 700; font-size: 0.875rem; cursor: pointer; transition: all 0.15s; width: 100%; text-align: left; border: none; background: transparent; color: #94a3b8; }
     .tab-btn:hover { background: #1e293b; color: #e2e8f0; }
-    .tab-btn.active { background: #1e293b; color: #ef4444; }
-    .tab-btn.active i { color: #ef4444; }
+    .tab-btn.active { background: #1e293b; color: #10b981; }
+    .tab-btn.active i { color: #10b981; }
     .card { background: #0f172a; border: 1px solid #1e293b; border-radius: 16px; }
     .badge-active { background: rgba(16,185,129,0.15); color: #34d399; border: 1px solid rgba(16,185,129,0.3); padding: 2px 10px; border-radius: 9999px; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; }
     .badge-expired { background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.3); padding: 2px 10px; border-radius: 9999px; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; }
     .badge-paused { background: rgba(245,158,11,0.15); color: #fbbf24; border: 1px solid rgba(245,158,11,0.3); padding: 2px 10px; border-radius: 9999px; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; }
-    .btn-primary { background: linear-gradient(135deg, #dc2626, #e11d48); color: white; border: none; border-radius: 12px; padding: 12px 20px; font-weight: 800; font-size: 0.9rem; cursor: pointer; transition: opacity 0.15s; width: 100%; }
+    .btn-primary { background: linear-gradient(135deg, #047857, #059669); color: white; border: none; border-radius: 12px; padding: 12px 20px; font-weight: 800; font-size: 0.9rem; cursor: pointer; transition: opacity 0.15s; width: 100%; }
     .btn-primary:hover { opacity: 0.9; }
     .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
     .form-input { background: #020617; border: 1px solid #1e293b; border-radius: 12px; padding: 12px 12px 12px 42px; color: #f1f5f9; font-size: 16px; width: 100%; outline: none; transition: border-color 0.15s; }
-    .form-input:focus { border-color: rgba(239,68,68,0.5); }
+    .form-input:focus { border-color: rgba(16,185,129,0.5); }
     .pw-toggle-btn { position:absolute; right:12px; top:50%; transform:translateY(-50%); background:none;
                      border:none; color:#475569; cursor:pointer; padding:6px; font-size:0.85rem; z-index:1; }
     .pw-toggle-btn:hover { color:#94a3b8; }
@@ -53,6 +56,8 @@
     ::-webkit-scrollbar { width: 4px; } ::-webkit-scrollbar-track { background: transparent; } ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
   
     .nav-label-short { display: none; }
+    .brand-tag { border-left:1px solid #1e293b; padding-left:12px; }
+    @media (max-width:520px) { .brand-tag { display:none; } }
     /* ── Mobile (≤767px) ────────────────────────────────────────────────────
        The sidebar previously stacked above the content as a full-width column,
        so on a phone you scrolled past every nav item before reaching anything.
@@ -77,7 +82,7 @@
         scroll-snap-align: start; padding: 11px 15px; font-size: 0.83rem;
         border: 1px solid #1e293b; min-height: 44px; /* comfortable tap target */
       }
-      #sidebar-nav .tab-btn.active { border-color: rgba(239,68,68,0.5); }
+      #sidebar-nav .tab-btn.active { border-color: rgba(16,185,129,0.5); }
 
       /* Compact labels so several tabs fit the strip at once */
       #sidebar-nav .nav-label-full { display: none; }
@@ -124,11 +129,8 @@
 <header class="sticky top-0 z-50 border-b border-slate-900" style="background: rgba(2,6,23,0.9); backdrop-filter: blur(12px);">
   <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
     <div class="flex items-center gap-3 cursor-pointer" onclick="window.location.href='./'">
-      <div style="width:40px;height:40px;background:linear-gradient(135deg,#dc2626,#e11d48);border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:0.95rem;color:white;letter-spacing:1px;">FM</div>
-      <div>
-        <div style="font-weight:900;color:white;line-height:1.1;font-size:0.95rem;">FIT MANAGER</div>
-        <div style="font-size:0.6rem;color:#ef4444;font-weight:800;letter-spacing:0.2em;">GYM & FITNESS</div>
-      </div>
+      <img src="../assets/img/fm-logo-light.svg" alt="Fit Manager" width="1862" height="336" style="height:30px;width:auto;display:block;">
+      <div class="brand-tag"><div style="font-size:0.6rem;color:#10b981;font-weight:800;letter-spacing:0.2em;">წევრის კაბინეტი</div></div>
     </div>
     <div id="header-user" class="flex items-center gap-3"></div>
   </div>
@@ -174,6 +176,7 @@ let visitsUnsub = null;
 let sessionsUnsub = null;
 let trainerPayUnsub = null;
 let qrScanner = null;
+let txUnsub = null;
 let qrScannerRunning = false;
 let pendingCheckinToken = null;
 // Guards against a single scan deducting more than one visit. html5-qrcode
@@ -245,9 +248,9 @@ function renderLogin() {
   document.getElementById('app').innerHTML = `
     <div class="flex justify-center items-center py-12">
       <div class="w-full max-w-md card p-7 relative overflow-hidden anim-in">
-        <div style="position:absolute;top:0;left:25%;right:25%;height:2px;background:linear-gradient(90deg,#dc2626,#e11d48);"></div>
+        <div style="position:absolute;top:0;left:25%;right:25%;height:2px;background:linear-gradient(90deg,#047857,#059669);"></div>
         <div class="text-center mb-8">
-          <div style="width:56px;height:56px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.25);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;"><i class="fas fa-user" style="color:#ef4444;font-size:1.3rem;"></i></div>
+          <img src="../assets/img/fm-mark-light.svg" alt="" width="440" height="336" style="height:60px;width:auto;display:block;margin:0 auto 16px;">
           <h2 style="font-size:1.4rem;font-weight:900;color:white;">მომხმარებლის კაბინეტი</h2>
           <p style="color:#64748b;font-size:0.85rem;margin-top:6px;">Fit Manager წევრის მონაცემებით ავტორიზაცია</p>
         </div>
@@ -437,10 +440,10 @@ function renderForcePasswordChange(memberDoc, presetOtp) {
     <div class="flex items-center justify-center" style="min-height:72vh;">
       <div class="card w-full anim-in" style="max-width:440px;padding:32px 26px;">
         <div style="text-align:center;margin-bottom:22px;">
-          <div style="width:60px;height:60px;border-radius:50%;background:rgba(239,68,68,0.12);
-                      border:2px solid rgba(239,68,68,0.4);display:flex;align-items:center;
+          <div style="width:60px;height:60px;border-radius:50%;background:rgba(16,185,129,0.12);
+                      border:2px solid rgba(16,185,129,0.4);display:flex;align-items:center;
                       justify-content:center;margin:0 auto 14px;">
-            <i class="fas fa-shield-halved" style="color:#ef4444;font-size:1.4rem;"></i>
+            <i class="fas fa-shield-halved" style="color:#10b981;font-size:1.4rem;"></i>
           </div>
           <h1 style="font-size:1.2rem;font-weight:900;color:#fff;margin-bottom:6px;">პაროლის დაყენება</h1>
           <p style="color:#64748b;font-size:0.85rem;line-height:1.5;">
@@ -624,7 +627,7 @@ function renderDashboardShell() {
   // Header
   document.getElementById('header-user').innerHTML = `
     <span class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-bold text-slate-300" style="background:rgba(15,23,42,0.7);border:1px solid #1e293b;">
-      <i class="fas fa-user" style="color:#ef4444;font-size:0.8rem;"></i> ${firstName} ${lastName}
+      <i class="fas fa-user" style="color:#10b981;font-size:0.8rem;"></i> ${firstName} ${lastName}
     </span>
     <button onclick="doLogout()" style="display:flex;align-items:center;gap:6px;padding:7px 14px;background:rgba(159,18,57,0.2);border:1px solid rgba(159,18,57,0.3);border-radius:10px;color:#f87171;font-size:0.78rem;font-weight:800;cursor:pointer;">
       <i class="fas fa-sign-out-alt"></i> გასვლა
@@ -636,7 +639,7 @@ function renderDashboardShell() {
       <!-- Sidebar -->
       <div id="sidebar-card" class="w-full md:w-72 card p-4 flex-shrink-0">
         <div class="sidebar-profile flex items-center gap-3 mb-5 p-4 rounded-xl" style="background:#020617;">
-          <div class="avatar" style="width:48px;height:48px;background:rgba(239,68,68,0.1);color:#ef4444;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.2rem;flex-shrink:0;">${initial}</div>
+          <div class="avatar" style="width:48px;height:48px;background:rgba(16,185,129,0.1);color:#10b981;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.2rem;flex-shrink:0;">${initial}</div>
           <div>
             <div style="font-weight:900;color:white;font-size:0.95rem;">${firstName} ${lastName}</div>
             <div class="mt-1">${statusBadge}</div>
@@ -644,6 +647,13 @@ function renderDashboardShell() {
         </div>
         <nav id="sidebar-nav" class="space-y-1">
           ${navItem('overview','fas fa-user','მომხმარებლის გვერდი','მთავარი')}
+          <div class="coaching-nav-caption">ჩემი ჯანმრთელი ჩვევები</div>
+          ${navItem('coach-today','fas fa-house','ჩემი დღე','დღეს')}
+          ${navItem('coach-plan','fas fa-list-check','ვარჯიშის გეგმა','გეგმა')}
+          ${navItem('coach-food','fas fa-bowl-food','კვება და დღიური','კვება')}
+          ${navItem('coach-progress','fas fa-chart-line','წონა და პროგრესი','წონა')}
+          ${navItem('coach-checkins','fas fa-clipboard-check','კვირის შეფასება','შეფასება')}
+          ${navItem('coach-messages','fas fa-comments','ჩემი ტრენერი / ჩატი','ჩატი')}
           ${navItem('qr','fas fa-qrcode','QR სკანირება — შესვლა','QR')}
           ${navItem('sub','fas fa-calendar-check','ჩემი აბონემენტი','აბონემენტი')}
           ${navItem('renew','fas fa-rotate','აბონემენტის განახლება','განახლება')}
@@ -661,7 +671,7 @@ function renderDashboardShell() {
     </div>
   `;
 
-  document.querySelectorAll('[data-tab]').forEach(btn => {
+  document.querySelectorAll('#sidebar-nav [data-tab]').forEach(btn => {
     btn.addEventListener('click', () => { setTab(btn.dataset.tab); });
   });
 }
@@ -685,6 +695,13 @@ function setTab(tab) {
     b.classList.toggle('active', b.dataset.tab === tab);
   });
   renderTabContent();
+  const w = document.getElementById('tab-content-wrap'); if (w) w.scrollTop = 0;
+  const nav = document.getElementById('sidebar-nav'), b = nav?.querySelector('.tab-btn.active');
+  if (nav && b && nav.scrollWidth > nav.clientWidth) nav.scrollTo({ left: b.offsetLeft - nav.offsetLeft - (nav.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' });
+}
+
+function refreshCoachContext() {
+  window.FMCoaching?.setContext({ role: 'member', memberId: session?.memberId, trainerId: member?.trainerId, member, refresh: renderTabContent });
 }
 
 // ── Load data with real-time listeners ────────────────────────────────────
@@ -698,8 +715,11 @@ async function loadMemberData() {
     const wasLoaded = !!member;
     member = { id: snap.id, ...snap.data() };
     updateSidebarStatus();
-    if (wasLoaded) renderTabContent();
-    if (member.trainerId) loadTrainerCard(member.trainerId);
+    refreshCoachContext();
+    // Never repaint over a running QR scan/result or a field the member is typing in.
+    const el = document.getElementById('tab-content'), ae = document.activeElement;
+    const typing = el && ae && el.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName);
+    if (wasLoaded && activeTab !== 'qr' && !typing) renderTabContent();
   }, () => loadMemberDataFallback());
 
   // Real-time visits listener — no orderBy to avoid composite index requirement; sort in JS
@@ -734,17 +754,21 @@ async function loadMemberData() {
     () => {}
   );
 
-  // Load payments and history — no orderBy compound query; sort in JS
-  try {
-    const txSnap = await getDocs(query(collection(db, 'transactions'), where('memberId', '==', session.memberId)));
-    const txs = txSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-    payments = txs
-      .filter(t => t.category === 'membership' || t.type === 'membership_registration' || t.type === 'membership_renewal')
-      .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
-    subHistory = [...payments];
-  } catch(e) {
-    await loadPaymentsFallback();
-  }
+  // Payments and history stay live, so a renewal shows up without a reload.
+  await new Promise(resolve => {
+    txUnsub = onSnapshot(
+      query(collection(db, 'transactions'), where('memberId', '==', session.memberId)),
+      snap => {
+        payments = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+          .filter(t => t.category === 'membership' || t.type === 'membership_registration' || t.type === 'membership_renewal')
+          .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+        subHistory = [...payments];
+        if (activeTab === 'payments' || activeTab === 'history') renderTabContent();
+        resolve();
+      },
+      async () => { await loadPaymentsFallback(); resolve(); }
+    );
+  });
 }
 
 async function loadTrainerCard(trainerId) {
@@ -755,10 +779,10 @@ async function loadTrainerCard(trainerId) {
     const photoWrap = document.getElementById('trainer-photo-wrap');
     const detailsWrap = document.getElementById('trainer-details-wrap');
     if (photoWrap) photoWrap.innerHTML = t.photoUrl
-      ? `<img src="${t.photoUrl}" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:3px solid #ef4444;" onerror="this.style.display='none'">`
-      : `<div style="width:64px;height:64px;border-radius:50%;background:rgba(239,68,68,0.2);color:#ef4444;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.5rem;">${(t.firstName||'T').charAt(0)}</div>`;
+      ? `<img src="${t.photoUrl}" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:3px solid #10b981;" onerror="this.style.display='none'">`
+      : `<div style="width:64px;height:64px;border-radius:50%;background:rgba(16,185,129,0.2);color:#10b981;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.5rem;">${(t.firstName||'T').charAt(0)}</div>`;
     if (detailsWrap) detailsWrap.innerHTML = `
-      <div style="color:#ef4444;font-size:0.68rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:4px;"><i class="fas fa-dumbbell"></i> ჩემი ტრენერი</div>
+      <div style="color:#10b981;font-size:0.68rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:4px;"><i class="fas fa-dumbbell"></i> ჩემი ტრენერი</div>
       <div style="font-weight:900;color:#e2e8f0;font-size:1rem;">${t.firstName || ''} ${t.lastName || ''}</div>
       ${t.phone ? `<div style="color:#94a3b8;font-size:0.82rem;margin-top:2px;"><i class="fas fa-phone" style="font-size:0.75rem;"></i> ${t.phone}</div>` : ''}
     `;
@@ -831,6 +855,7 @@ function updateSidebarStatus() {
 }
 
 function stopListeners() {
+  if (txUnsub) { txUnsub(); txUnsub = null; }
   if (memberUnsub) { memberUnsub(); memberUnsub = null; }
   if (visitsUnsub) { visitsUnsub(); visitsUnsub = null; }
   if (sessionsUnsub) { sessionsUnsub(); sessionsUnsub = null; }
@@ -845,8 +870,13 @@ function renderTabContent() {
   }
   const el = document.getElementById('tab-content');
   if (!el) return;
+  if (activeTab.startsWith('coach-')) {
+    refreshCoachContext();
+    el.innerHTML=window.FMCoaching.render(activeTab);
+    return;
+  }
   switch(activeTab) {
-    case 'overview': el.innerHTML = renderOverview(); break;
+    case 'overview': el.innerHTML = renderOverview(); if (member?.trainerId) loadTrainerCard(member.trainerId); break;
     case 'sub': el.innerHTML = renderSubscription(); break;
     case 'renew': el.innerHTML = renderRenew(); renderRenewBody(); break;
     case 'qr': el.innerHTML = renderQrTab(); startQrScanner(); break;
@@ -883,22 +913,22 @@ function renderOverview() {
         </div>` : ''}
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div style="padding:18px;background:#020617;border:1px solid #1e293b;border-radius:14px;display:flex;gap:14px;">
-          <div style="padding:12px;background:rgba(239,68,68,0.1);border-radius:10px;"><i class="fas fa-calendar-check" style="color:#ef4444;font-size:1.2rem;"></i></div>
+          <div style="padding:12px;background:rgba(16,185,129,0.1);border-radius:10px;"><i class="fas fa-calendar-check" style="color:#10b981;font-size:1.2rem;"></i></div>
           <div><p style="font-size:0.68rem;color:#64748b;font-weight:800;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:4px;">აბონემენტი</p>
           <p style="font-weight:900;color:white;font-size:1rem;">${subName(member?.subscriptionType)}</p>
           <p style="font-size:0.75rem;color:#475569;margin-top:2px;">${sub?.subscriptionEndDate ? 'ვადა: '+formatD(sub.subscriptionEndDate) : '—'}</p></div>
         </div>
         <div style="padding:18px;background:#020617;border:1px solid #1e293b;border-radius:14px;display:flex;gap:14px;">
-          <div style="padding:12px;background:rgba(239,68,68,0.1);border-radius:10px;"><i class="fas fa-clock" style="color:#ef4444;font-size:1.2rem;"></i></div>
+          <div style="padding:12px;background:rgba(16,185,129,0.1);border-radius:10px;"><i class="fas fa-clock" style="color:#10b981;font-size:1.2rem;"></i></div>
           <div><p style="font-size:0.68rem;color:#64748b;font-weight:800;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:4px;">დარჩენილი</p>
           <p style="font-weight:900;color:white;font-size:1rem;">${rDays > 0 ? rDays+' დღე' : '—'}</p>
           <p style="font-size:0.75rem;color:#475569;margin-top:2px;">${member?.remainingVisits != null ? member.remainingVisits+' ვიზიტი' : 'ულიმიტო'}</p></div>
         </div>
       </div>
       ${member.trainerServiceEnabled && member.trainerId ? `
-        <div id="trainer-info-card" style="background:linear-gradient(135deg,rgba(239,68,68,0.1),rgba(220,38,38,0.05));border:1px solid rgba(239,68,68,0.3);border-radius:16px;padding:16px 20px;display:flex;align-items:center;gap:16px;">
+        <div id="trainer-info-card" style="background:linear-gradient(135deg,rgba(16,185,129,0.1),rgba(16,185,129,0.05));border:1px solid rgba(16,185,129,0.3);border-radius:16px;padding:16px 20px;display:flex;align-items:center;gap:16px;">
           <div id="trainer-photo-wrap" style="flex-shrink:0;"></div>
-          <div id="trainer-details-wrap"><div style="color:#ef4444;font-size:0.68rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:4px;"><i class="fas fa-dumbbell"></i> ჩემი ტრენერი</div><div style="color:#64748b;font-size:0.82rem;">იტვირთება...</div></div>
+          <div id="trainer-details-wrap"><div style="color:#10b981;font-size:0.68rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:4px;"><i class="fas fa-dumbbell"></i> ჩემი ტრენერი</div><div style="color:#64748b;font-size:0.82rem;">იტვირთება...</div></div>
         </div>` : ''}
 
       <div style="background:rgba(2,6,23,0.6);padding:20px;border-radius:16px;border:1px solid #1e293b;">
@@ -915,7 +945,7 @@ function renderOverview() {
 
       <div style="background:rgba(2,6,23,0.6);padding:20px;border-radius:16px;border:1px solid #1e293b;">
         <div style="display:flex;align-items:center;gap:8px;border-bottom:1px solid #1e293b;padding-bottom:10px;margin-bottom:16px;">
-          <i class="fas fa-lock" style="color:#ef4444;font-size:0.85rem;"></i>
+          <i class="fas fa-lock" style="color:#10b981;font-size:0.85rem;"></i>
           <h3 style="font-size:0.7rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:#64748b;margin:0;">პაროლის შეცვლა</h3>
         </div>
         <div id="pw-msg"></div>
@@ -946,7 +976,7 @@ function renderOverview() {
               </div>
             </div>
           </div>
-          <button onclick="window.changePassword()" style="display:inline-flex;align-items:center;gap:8px;padding:10px 20px;background:linear-gradient(135deg,#dc2626,#e11d48);color:white;border:none;border-radius:10px;font-weight:800;font-size:0.85rem;cursor:pointer;" id="pw-btn">
+          <button onclick="window.changePassword()" style="display:inline-flex;align-items:center;gap:8px;padding:10px 20px;background:linear-gradient(135deg,#047857,#059669);color:white;border:none;border-radius:10px;font-weight:800;font-size:0.85rem;cursor:pointer;" id="pw-btn">
             <i class="fas fa-save"></i> პაროლის განახლება
           </button>
         </div>
@@ -972,7 +1002,7 @@ function renderSubscription() {
         <div style="background:#020617;border:1px solid #1e293b;border-radius:16px;overflow:hidden;">
           <div style="padding:20px 24px;border-bottom:1px solid #0f172a;background:rgba(15,23,42,0.3);display:flex;justify-content:space-between;align-items:start;">
             <div>
-              <span style="font-size:0.65rem;font-weight:800;text-transform:uppercase;letter-spacing:0.1em;color:#ef4444;">მიმდინარე პაკეტი</span>
+              <span style="font-size:0.65rem;font-weight:800;text-transform:uppercase;letter-spacing:0.1em;color:#10b981;">მიმდინარე პაკეტი</span>
               <h3 style="font-size:1.2rem;font-weight:900;color:white;margin-top:4px;">${subName(member.subscriptionType)}</h3>
             </div>
             ${isActive ? '<span class="badge-active">აქტიური</span>' : '<span class="badge-expired">ვადაგასული</span>'}
@@ -1063,7 +1093,7 @@ function renderUnlockPrompt() {
   return `
     <div style="background:#020617;border:1px solid #1e293b;border-radius:16px;padding:20px;">
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
-        <i class="fas fa-lock" style="color:#ef4444;"></i>
+        <i class="fas fa-lock" style="color:#10b981;"></i>
         <h3 style="font-size:0.95rem;font-weight:900;color:white;margin:0;">დაადასტურეთ ვინაობა</h3>
       </div>
       <p style="color:#64748b;font-size:0.83rem;margin-bottom:14px;line-height:1.5;">
@@ -1187,12 +1217,12 @@ function renderFlittPlans() {
     return `
       <button type="button" onclick="window.selectFlittPlan('${p.id}')"
         style="display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:16px;
-             border:2px solid ${sel ? '#ef4444' : '#1e293b'};border-radius:14px;cursor:pointer;
-             background:${sel ? 'rgba(239,68,68,0.08)' : '#0b1220'};transition:all .15s;
+             border:2px solid ${sel ? '#10b981' : '#1e293b'};border-radius:14px;cursor:pointer;
+             background:${sel ? 'rgba(16,185,129,0.08)' : '#0b1220'};transition:all .15s;
              -webkit-tap-highlight-color:transparent;">
         <span style="width:22px;height:22px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;
-                     justify-content:center;border:2px solid ${sel ? '#ef4444' : '#334155'};
-                     background:${sel ? '#ef4444' : 'transparent'};">
+                     justify-content:center;border:2px solid ${sel ? '#10b981' : '#334155'};
+                     background:${sel ? '#10b981' : 'transparent'};">
           ${sel ? '<i class="fas fa-check" style="color:#fff;font-size:0.65rem;"></i>' : ''}
         </span>
         <span style="flex:1;min-width:0;">
@@ -1280,7 +1310,8 @@ function startQrScanner() {
   if (!el) return;
   try {
     qrScanner = new Html5Qrcode('qr-reader');
-    qrScanner.start(
+    const scanner = qrScanner;
+    scanner.start(
       { facingMode: 'environment' },
       { fps: 10, qrbox: { width: 280, height: 280 } },
       (decoded) => {
@@ -1288,7 +1319,11 @@ function startQrScanner() {
         handleScannedQr(decoded);
       },
       () => {}
-    ).then(() => { qrScannerRunning = true; }).catch(err => {
+    ).then(() => {
+      // The member left the tab while the camera was starting.
+      if (qrScanner !== scanner) { try { scanner.stop().catch(() => {}); } catch (_) {} return; }
+      qrScannerRunning = true;
+    }).catch(err => {
       el.innerHTML = `<div style="padding:32px;text-align:center;color:#f87171;font-size:0.85rem;"><i class="fas fa-video-slash" style="font-size:2rem;margin-bottom:12px;display:block;"></i>კამერაზე წვდომა ვერ მოხერხდა. შეამოწმეთ ბრაუზერის ნებართვები.</div>`;
     });
   } catch(e) {
@@ -1301,7 +1336,9 @@ function stopQrScanner() {
     const sc = qrScanner;
     qrScanner = null;
     qrScannerRunning = false;
-    sc.stop().then(() => sc.clear().catch(()=>{})).catch(() => { try { sc.clear(); } catch(_){} });
+    // stop() throws synchronously when the camera never started.
+    const clear = () => { try { sc.clear(); } catch (_) {} };
+    try { sc.stop().then(clear, clear); } catch (_) { clear(); }
   } else {
     qrScannerRunning = false;
   }
@@ -1540,7 +1577,7 @@ function renderPayments() {
               ${payments.map(p => `
                 <tr style="border-top:1px solid #1e293b;">
                   <td style="padding:12px 16px;color:#94a3b8;">${formatD(p.createdAt)}</td>
-                  <td style="padding:12px 16px;color:#ef4444;font-weight:800;">${p.amount || 0}₾</td>
+                  <td style="padding:12px 16px;color:#10b981;font-weight:800;">${p.amount || 0}₾</td>
                   <td style="padding:12px 16px;color:#e2e8f0;font-weight:700;">${p.subscriptionName || subName(p.subscriptionType) || '—'}</td>
                   <td style="padding:12px 16px;color:#64748b;">${p.paymentMethod || '—'}</td>
                 </tr>
@@ -1572,10 +1609,10 @@ function renderHistory() {
             <div style="background:#020617;border:1px solid #1e293b;border-radius:14px;padding:16px 20px;">
               <div class="flex items-start justify-between gap-3 flex-wrap">
                 <div>
-                  <p style="font-size:0.68rem;font-weight:800;text-transform:uppercase;letter-spacing:0.07em;color:#ef4444;">${h.type === 'membership_registration' ? 'გააქტიურება' : 'განახლება'}</p>
+                  <p style="font-size:0.68rem;font-weight:800;text-transform:uppercase;letter-spacing:0.07em;color:#10b981;">${h.type === 'membership_registration' ? 'გააქტიურება' : 'განახლება'}</p>
                   <p style="font-weight:900;color:white;font-size:1rem;margin-top:2px;">${h.subscriptionName || subName(h.subscriptionType)}</p>
                 </div>
-                <span style="font-weight:800;font-size:1.1rem;color:#ef4444;">${h.amount}₾</span>
+                <span style="font-weight:800;font-size:1.1rem;color:#10b981;">${h.amount}₾</span>
               </div>
               <div class="grid grid-cols-2 gap-3 mt-4 text-sm">
                 ${h.subscriptionStartDate ? `<div><span style="color:#475569;font-size:0.75rem;">დასაწყისი</span><p style="color:#e2e8f0;font-weight:700;">${formatD(h.subscriptionStartDate)}</p></div>` : ''}
@@ -1622,12 +1659,12 @@ function renderWorkouts() {
 }
 function sessionCard(s, upcoming){
   const isToday = s.sessionDate === mYmd(new Date());
-  return `<div style="background:#020617;border:1px solid ${isToday?'#ef4444':'#1e293b'};border-radius:12px;padding:14px 16px;">
+  return `<div style="background:#020617;border:1px solid ${isToday?'#10b981':'#1e293b'};border-radius:12px;padding:14px 16px;">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-      <div style="font-weight:800;color:${isToday?'#ef4444':'#e2e8f0'};font-size:0.95rem;">
+      <div style="font-weight:800;color:${isToday?'#10b981':'#e2e8f0'};font-size:0.95rem;">
         ${isToday?'🔴 დღეს — ':''}${formatD(s.sessionDate)} &bull; ${s.startTime||''}${s.endTime?'–'+s.endTime:''}
       </div>
-      <span style="font-size:0.72rem;font-weight:700;padding:3px 10px;border-radius:9999px;background:rgba(239,68,68,0.12);color:#f87171;">${s.sessionType||'ვარჯიში'}</span>
+      <span style="font-size:0.72rem;font-weight:700;padding:3px 10px;border-radius:9999px;background:rgba(16,185,129,0.12);color:#34d399;">${s.sessionType||'ვარჯიში'}</span>
     </div>
     <div style="font-size:0.8rem;color:#94a3b8;margin-top:8px;">
       <i class="fas fa-user-tie" style="font-size:0.72rem;"></i> ტრენერი: <strong style="color:#e2e8f0;">${s.trainerName||'—'}</strong>
@@ -1696,7 +1733,7 @@ window.changePassword = async function() {
 
   if (!cur || !nw || !cf) { showPwMsg('შეავსეთ ყველა ველი', false); return; }
   if (nw !== cf) { showPwMsg('ახალი პაროლები არ ემთხვევა', false); return; }
-  if (nw.length < 3) { showPwMsg('პაროლი ძალიან მოკლეა', false); return; }
+  if (nw.length < 6) { showPwMsg('პაროლი უნდა შეიცავდეს მინიმუმ 6 სიმბოლოს', false); return; }
 
   btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> მიმდინარეობს...';
   try {

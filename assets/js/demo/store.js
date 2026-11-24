@@ -53,8 +53,24 @@
   }
 
   function persist() {
-    try { localStorage.setItem(DB_KEY, JSON.stringify(data)); }
-    catch (e) { console.error('[demo-db] save failed', e); }
+    try { localStorage.setItem(DB_KEY, JSON.stringify(data)); return true; }
+    catch (e) { console.error('[demo-db] save failed', e); return false; }
+  }
+
+  // Writes one document and saves; if the browser refuses (storage full), the
+  // change is rolled back and the caller gets an error instead of a false success.
+  function commit(name, id, change) {
+    const c = col(name);
+    const had = Object.prototype.hasOwnProperty.call(c, id);
+    const before = had ? clone(c[id]) : undefined;
+    change(c);
+    if (!persist()) {
+      if (had) c[id] = before; else delete c[id];
+      const err = new Error('ბრაუზერის მეხსიერება სავსეა — ცვლილება ვერ შეინახა');
+      err.code = 'resource-exhausted';
+      throw err;
+    }
+    notify(name);
   }
 
   function notify(collectionName) {
@@ -85,11 +101,8 @@
       return Object.prototype.hasOwnProperty.call(c, id) ? clone(c[id]) : null;
     },
     set(name, id, value, merge = false) {
-      const c = col(name);
       const clean = clone(value) || {};
-      c[id] = merge && c[id] ? { ...c[id], ...clean } : clean;
-      persist();
-      notify(name);
+      commit(name, id, (c) => { c[id] = merge && c[id] ? { ...c[id], ...clean } : clean; });
     },
     update(name, id, patch) {
       const c = col(name);
@@ -98,21 +111,15 @@
         err.code = 'not-found';
         throw err;
       }
-      applyPatch(c[id], clone(patch));
-      persist();
-      notify(name);
+      commit(name, id, () => applyPatch(c[id], clone(patch)));
     },
     add(name, value) {
       const id = genId();
-      col(name)[id] = clone(value) || {};
-      persist();
-      notify(name);
+      commit(name, id, (c) => { c[id] = clone(value) || {}; });
       return id;
     },
     remove(name, id) {
-      delete col(name)[id];
-      persist();
-      notify(name);
+      commit(name, id, (c) => { delete c[id]; });
     },
     subscribe(fn) {
       listeners.add(fn);

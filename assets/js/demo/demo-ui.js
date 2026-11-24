@@ -9,14 +9,14 @@
   try { const saved = localStorage.getItem(KEY); if (saved !== null) open = saved === '1'; } catch (_) {}
 
   const css = `
-    #fm-demo{position:fixed;left:12px;bottom:12px;z-index:2147483000;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;font-size:12px;color:#e2e8f0}
-    #fm-demo .fm-pill{display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:linear-gradient(135deg,#dc2626,#be123c);color:#fff;font-weight:800;border:0;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35);letter-spacing:.04em}
+    #fm-demo{position:fixed;left:12px;bottom:12px;z-index:1150;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;font-size:12px;color:#e2e8f0}
+    #fm-demo .fm-pill{display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:linear-gradient(135deg,#047857,#059669);color:#fff;font-weight:800;border:0;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35);letter-spacing:.04em}
     #fm-demo .fm-card{width:min(290px,calc(100vw - 24px));margin-bottom:8px;padding:14px;border-radius:14px;background:rgba(15,23,42,.97);border:1px solid #334155;box-shadow:0 10px 30px rgba(0,0,0,.45)}
     #fm-demo h4{margin:0 0 8px;font-size:13px;font-weight:900;color:#fff}
     #fm-demo table{width:100%;border-collapse:collapse;margin-bottom:10px}
     #fm-demo td{padding:4px 2px;border-bottom:1px solid #1e293b;vertical-align:top}
     #fm-demo td:first-child{color:#94a3b8}
-    #fm-demo code{background:#1e293b;padding:1px 5px;border-radius:5px;color:#fca5a5}
+    #fm-demo code{background:#1e293b;padding:1px 5px;border-radius:5px;color:#6ee7b7}
     #fm-demo .fm-links{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
     #fm-demo .fm-links a,#fm-demo .fm-reset{flex:1;text-align:center;padding:6px 8px;border-radius:8px;background:#1e293b;color:#e2e8f0;text-decoration:none;font-weight:700;border:1px solid #334155;cursor:pointer;font-size:12px}
     #fm-demo .fm-links a:hover{background:#334155}
@@ -68,6 +68,11 @@
       location.reload();
     };
   }
+
+  // Logging in closes the card, so it never covers the navigation.
+  const collapse = () => { if (open) { open = false; render(); } };
+  document.addEventListener('submit', (e) => { if (e.target.id === 'login-form') collapse(); });
+  document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#loginSubmitBtn')) collapse(); });
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render);
   else render();

@@ -162,13 +162,16 @@ export function writeBatch() {
   };
 }
 export async function runTransaction(db, fn) {
+  const ops = [];
   const tx = {
     get: (ref) => getDoc(ref),
-    set(ref, v, o) { setDoc(ref, v, o); return tx; },
-    update(ref, v) { updateDoc(ref, v); return tx; },
-    delete(ref) { deleteDoc(ref); return tx; }
+    set(ref, v, o) { ops.push(() => setDoc(ref, v, o)); return tx; },
+    update(ref, v) { ops.push(() => updateDoc(ref, v)); return tx; },
+    delete(ref) { ops.push(() => deleteDoc(ref)); return tx; }
   };
-  return fn(tx);
+  const result = await fn(tx);
+  for (const op of ops) await op();
+  return result;
 }
 
 // ── Realtime listeners
@@ -188,7 +191,11 @@ export function onSnapshot(target, ...args) {
     if (cancelled) return;
     try {
       if (isDoc) {
-        next && next(new DocumentSnapshot(target, Store.get(colPath, target.id)));
+        const current = Store.get(colPath, target.id);
+        const json = JSON.stringify(current);
+        if (prev === json) return; // some other document in the collection changed
+        prev = json;
+        next && next(new DocumentSnapshot(target, current));
         return;
       }
       const docs = runQuery(target);

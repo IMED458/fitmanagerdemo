@@ -3,19 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <script src="assets/js/demo/seed.js"></script>
-  <script src="assets/js/demo/store.js"></script>
-  <script defer src="assets/js/demo/demo-ui.js"></script>
+  <script src="assets/js/demo/store.js?v=71"></script>
+  <script defer src="assets/js/demo/demo-ui.js?v=71"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Fit Manager - მენეჯმენტი</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" crossorigin="anonymous" />
-  <link rel="icon" type="image/png" href="fitmanager-logo.png">
-  <link rel="shortcut icon" type="image/png" href="fitmanager-logo.png">
+  <link rel="icon" type="image/svg+xml" href="fitmanager-logo.svg">
+  <link rel="alternate icon" type="image/png" href="assets/img/icon-192.png">
   <link rel="manifest" href="manifest.json">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Fit Manager">
-  <link rel="apple-touch-icon" href="fitmanager-logo.png">
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
   <meta name="theme-color" content="#0a0c12">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <!-- QR Code Generator -->
@@ -23,11 +23,13 @@
   <!-- QR Code Scanner -->
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   
-  <script type="module" src="assets/js/app.js?v=20260907f"></script>
+  <script type="module" src="assets/js/app.js?v=71"></script>
   <!-- Smart Card layer — isolated & additive. Safe to remove; the rest works unchanged. -->
-  <script defer src="assets/js/smartcard.js?v=20260907f"></script>
+  <script defer src="assets/js/smartcard.js?v=71"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-  <link rel="stylesheet" href="assets/css/styles.css?v=20260907f">
+  <script>if (localStorage.getItem('gym-theme') === null) localStorage.setItem('gym-theme', 'light');</script>
+  <link rel="stylesheet" href="assets/css/styles.css?v=71">
+  <link rel="stylesheet" href="assets/css/studio.css?v=71">
   <style>
     .pw-toggle-btn { position:absolute; right:12px; top:50%; transform:translateY(-50%); background:none; border:none; color:#475569; cursor:pointer; padding:4px; font-size:0.85rem; z-index:1; }
     .pw-toggle-btn:hover { color:#94a3b8; }
@@ -45,17 +47,25 @@
 <body>
   <div id="loginScreen">
     <div class="auth-shell">
+      <div class="auth-intro">
+        <div class="auth-intro-eyebrow"><img src="assets/img/fm-logo-light.svg" alt="Fit Manager" class="auth-intro-logo"></div>
+        <div class="auth-intro-bottom">
+          <span class="auth-intro-small">მართვის სისტემა</span>
+          <h2>თქვენი დარბაზის<br>სამუშაო სივრცე</h2>
+          <p>წევრები, ვიზიტები, ფინანსები და ყოველდღიური ოპერაციები.</p>
+        </div>
+      </div>
       <div class="auth-brand">
         <div class="auth-brand-logo">
-          <img src="fitmanager-logo.png" alt="Fit Manager" class="auth-logo-image" onerror="this.style.display='none'">
+          <img src="assets/img/fm-mark-light.svg" alt="" class="auth-logo-image" onerror="this.style.display='none'">
         </div>
-        <h1 class="auth-brand-title">FIT <span>MANAGER</span></h1>
-        <p class="auth-brand-subtitle">GYM MANAGEMENT SYSTEM</p>
+        <h1 class="auth-brand-title">Fit Manager</h1>
+        <p class="auth-brand-subtitle">შესვლა მართვის პანელში</p>
       </div>
 
       <div class="auth-panel">
         <div class="auth-field">
-          <label for="loginUsername">USERNAME / PERSONAL ID</label>
+          <label for="loginUsername">მომხმარებლის სახელი ან პირადი ნომერი</label>
           <div class="auth-input-wrap">
             <i class="far fa-user"></i>
             <input type="text" id="loginUsername" placeholder="admin / პირადი ნომერი" class="auth-input">
@@ -64,7 +74,7 @@
 
         <div class="auth-field">
           <div class="auth-field-head">
-            <label for="adminPassword">PASSWORD</label>
+            <label for="adminPassword">პაროლი</label>
           </div>
           <div class="auth-input-wrap" style="position:relative;">
             <i class="far fa-lock"></i>
@@ -79,7 +89,7 @@
         </button>
       </div>
 
-      <div class="auth-footer">SECURE ADMIN ACCESS</div>
+      <div class="auth-footer">FIT MANAGER · უსაფრთხო შესვლა</div>
     </div>
   </div>
 
@@ -123,7 +133,7 @@
     
     <div class="container">
       <div class="header">
-        <img src="fitmanager-logo.png" alt="Fit Manager" class="logo" onerror="this.style.display='none'">
+        <img src="assets/img/icon-192.png" alt="Fit Manager" class="logo" onerror="this.style.display='none'">
         <h1 class="gym-title">Fit Manager</h1>
         <div class="header-tools">
           <div id="currentUserDisplay" class="current-user-display"></div>
@@ -144,23 +154,31 @@
           <span style="font-weight:800;color:#fff;font-size:1rem;">მენიუ</span>
           <button onclick="closeDrawer()" style="background:none;border:none;color:#94a3b8;font-size:1.4rem;cursor:pointer;"><i class="fas fa-times"></i></button>
         </div>
-        <button class="nav-tab active" onclick="showTab('dashboard')"><span class="nav-tab-icon"><i class="fas fa-chart-pie"></i></span><span class="nav-tab-text">დეშბორდი</span></button>
-        <button class="nav-tab" onclick="showTab('register')"><span class="nav-tab-icon"><i class="fas fa-user-plus"></i></span><span class="nav-tab-text">რეგისტრაცია</span></button>
-        <button class="nav-tab" onclick="showTab('search')"><span class="nav-tab-icon"><i class="fas fa-magnifying-glass"></i></span><span class="nav-tab-text">ძიება</span></button>
-        <button class="nav-tab" onclick="showTab('checkin')"><span class="nav-tab-icon"><i class="fas fa-right-to-bracket"></i></span><span class="nav-tab-text">შესვლა</span></button>
-        <button class="nav-tab" onclick="showTab('expired')"><span class="nav-tab-icon"><i class="fas fa-clock-rotate-left"></i></span><span class="nav-tab-text">ვადაგასული</span></button>
-        <button class="nav-tab" onclick="showTab('products')"><span class="nav-tab-icon"><i class="fas fa-box-open"></i></span><span class="nav-tab-text">პროდუქტები</span></button>
+        <div class="nav-brand"><img src="assets/img/fm-logo-light.svg" alt="Fit Manager" class="nav-brand-logo"><span class="nav-brand-copy"><small>მართვის პანელი</small></span></div>
+        <div class="nav-group-label">მთავარი</div>
+        <button class="nav-tab active" onclick="showTab('dashboard')"><span class="nav-tab-icon"><i class="fas fa-chart-pie"></i></span><span class="nav-tab-text">მიმოხილვა</span></button>
+        <button class="nav-tab" onclick="showTab('checkin')"><span class="nav-tab-icon"><i class="fas fa-right-to-bracket"></i></span><span class="nav-tab-text">ვიზიტის აღრიცხვა</span></button>
+        <button class="nav-tab" onclick="showTab('search')"><span class="nav-tab-icon"><i class="fas fa-magnifying-glass"></i></span><span class="nav-tab-text">წევრების ძიება</span></button>
+        <div class="nav-group-label">წევრები და მომსახურება</div>
+        <button class="nav-tab" onclick="showTab('register')"><span class="nav-tab-icon"><i class="fas fa-user-plus"></i></span><span class="nav-tab-text">ახალი წევრი</span></button>
+        <button class="nav-tab" onclick="showTab('expired')"><span class="nav-tab-icon"><i class="fas fa-clock-rotate-left"></i></span><span class="nav-tab-text">ვადაგასული აბონემენტები</span></button>
+        <button class="nav-tab" onclick="showTab('trainers')"><span class="nav-tab-icon"><i class="fas fa-dumbbell"></i></span><span class="nav-tab-text">ტრენერები</span></button>
+        <button class="nav-tab" onclick="showTab('products')"><span class="nav-tab-icon"><i class="fas fa-box-open"></i></span><span class="nav-tab-text">პროდუქტები და გაყიდვები</span></button>
+        <div class="nav-group-label" data-admin-only>ადმინისტრირება</div>
         <button class="nav-tab" data-admin-only onclick="showTab('finance')"><span class="nav-tab-icon"><i class="fas fa-wallet"></i></span><span class="nav-tab-text">ფინანსები</span></button>
         <button class="nav-tab" data-admin-only onclick="showTab('stats')"><span class="nav-tab-icon"><i class="fas fa-chart-line"></i></span><span class="nav-tab-text">სტატისტიკა</span></button>
-        <button class="nav-tab" data-admin-only onclick="showTab('users')"><span class="nav-tab-icon"><i class="fas fa-user-shield"></i></span><span class="nav-tab-text">იუზერები</span></button>
-        <button class="nav-tab" data-admin-only onclick="showTab('qrmanage')"><span class="nav-tab-icon"><i class="fas fa-qrcode"></i></span><span class="nav-tab-text">QR კოდი</span></button>
-        <button class="nav-tab" onclick="showTab('trainers')"><span class="nav-tab-icon"><i class="fas fa-dumbbell"></i></span><span class="nav-tab-text">ტრენერები</span></button>
+        <button class="nav-tab" data-admin-only onclick="showTab('users')"><span class="nav-tab-icon"><i class="fas fa-user-shield"></i></span><span class="nav-tab-text">თანამშრომლები</span></button>
+        <button class="nav-tab" data-admin-only onclick="showTab('qrmanage')"><span class="nav-tab-icon"><i class="fas fa-qrcode"></i></span><span class="nav-tab-text">QR კოდის მართვა</span></button>
+        <div class="nav-group-label">სისტემა</div>
         <button class="nav-tab" onclick="showTab('settings')"><span class="nav-tab-icon"><i class="fas fa-gear"></i></span><span class="nav-tab-text">პარამეტრები</span></button>
-        <button class="nav-tab utility-nav-tab utility-nav-tab-excel bg-green-600 hover:bg-green-700" onclick="exportToExcel()"><span class="nav-tab-icon"><i class="fas fa-file-excel"></i></span><span class="nav-tab-text">Excel</span></button>
+        <button class="nav-tab utility-nav-tab utility-nav-tab-excel bg-green-600 hover:bg-green-700" onclick="exportToExcel()"><span class="nav-tab-icon"><i class="fas fa-file-excel"></i></span><span class="nav-tab-text">Excel-ში ექსპორტი</span></button>
       </div>
       
       <div id="dashboard" class="tab-content active">
-        <h2 class="text-3xl font-bold mb-8 text-center">დეშბორდი</h2>
+        <div class="studio-page-head">
+          <div class="studio-page-title"><div class="studio-eyebrow">სამუშაო სივრცე / მიმოხილვა</div><h2>დარბაზის მიმოხილვა</h2><p>წევრებისა და ვიზიტების მიმდინარე მდგომარეობა</p></div>
+          <div class="studio-page-actions"><button class="studio-btn-quiet" onclick="showTab('checkin')"><i class="fas fa-arrow-right-to-bracket"></i> ვიზიტის აღრიცხვა</button><button class="studio-btn-primary" onclick="showTab('register')"><i class="fas fa-plus"></i> ახალი წევრი</button></div>
+        </div>
         <div class="dashboard-stats">
           <div class="stat-card" id="todayVisitsCard" onclick="window.toggleTodayVisits()">
             <div class="admin-stat-icon admin-stat-icon-blue"><i class="fas fa-door-open"></i></div>
@@ -170,7 +188,7 @@
           </div>
           <div class="stat-card">
             <div class="admin-stat-icon admin-stat-icon-cyan"><i class="fas fa-users"></i></div>
-            <div class="admin-stat-label">სულ: რეგისტრირებული</div>
+            <div class="admin-stat-label">სულ წევრები</div>
             <div class="text-4xl font-bold" id="totalMembers">0</div>
             <div class="admin-stat-note">სრული წევრთა ბაზა</div>
           </div>
@@ -188,9 +206,9 @@
           </div>
           <div class="stat-card" id="expiringMembersCard" onclick="toggleExpiringSoon()">
             <div class="admin-stat-icon admin-stat-icon-amber"><i class="fas fa-hourglass-half"></i></div>
-            <div class="admin-stat-label">3 დღეში ვადაგასული</div>
+            <div class="admin-stat-label">ვადა ეწურება 3 დღეში</div>
             <div class="text-4xl font-bold" id="expiringMembers">0</div>
-            <div class="admin-stat-note">მოკლე ვადაში გასანახლებელი</div>
+            <div class="admin-stat-note">მალე გასაახლებელი აბონემენტები</div>
           </div>
           <div class="stat-card" style="background:linear-gradient(135deg,#ea580c,#f97316)">
             <div class="admin-stat-icon admin-stat-icon-violet"><i class="fas fa-pause-circle"></i></div>
@@ -207,7 +225,7 @@
                 <h3 class="panel-title">ბოლო ტრანზაქციები</h3>
                 <p class="stats-panel-subtitle">დღის უახლესი ფინანსური მოძრაობა</p>
               </div>
-              <div class="stats-panel-pill">Last 5</div>
+              <div class="stats-panel-pill">ბოლო 5</div>
             </div>
             <div id="dashboardRecentTransactions" class="transaction-list"></div>
           </div>
@@ -236,7 +254,7 @@
         </div>
         
         <div id="expiringSoonSection">
-          <h2 class="text-2xl font-bold text-center mb-6">3 დღეში ვადაგასული</h2>
+          <h2 class="text-2xl font-bold text-center mb-6">აბონემენტები, რომლებსაც ვადა ეწურება</h2>
           <div id="expiringSoonList"></div>
         </div>
 
@@ -290,7 +308,7 @@
                   <i class="fas fa-dumbbell" style="color:#ef4444;font-size:1.1rem;"></i>
                 </div>
                 <div>
-                  <div style="font-weight:800;font-size:1rem;color:#f1f5f9;">ტრენერის სერვისი</div>
+                  <div style="font-weight:800;font-size:1rem;color:var(--studio-ink);">ტრენერის სერვისი</div>
                   <div style="font-size:0.78rem;color:#64748b;margin-top:1px;">პირადი ტრენერის მიბმა</div>
                 </div>
               </div>
@@ -309,7 +327,7 @@
           <div class="mt-6" style="border:2px dashed rgba(59,130,246,0.28);border-radius:20px;padding:20px;background:linear-gradient(135deg,rgba(59,130,246,0.08),rgba(37,99,235,0.03));">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;">
               <div>
-                <div style="font-weight:800;font-size:1rem;color:#f1f5f9;">ტრენერის ერთჯერადი მომსახურება</div>
+                <div style="font-weight:800;font-size:1rem;color:var(--studio-ink);">ტრენერის ერთჯერადი მომსახურება</div>
                 <div style="font-size:0.78rem;color:#64748b;margin-top:2px;">  ტრენერის ერთჯერადი მომსახურება საჩუქრად </div>
               </div>
               <label style="position:relative;display:inline-block;width:52px;height:28px;cursor:pointer;">
@@ -591,7 +609,7 @@
                 <h3 class="panel-title">თვიური შესრულება</h3>
                 <p class="stats-panel-subtitle">ბოლო თვეების ჯამური მოძრაობა</p>
               </div>
-              <div class="stats-panel-pill">Monthly</div>
+              <div class="stats-panel-pill">თვეები</div>
             </div>
             <div id="statsRevenueBars" class="stats-bar-chart"></div>
           </div>
@@ -776,7 +794,7 @@
   <div id="publicCheckinOverlay" style="display:none;position:fixed;inset:0;background:var(--bg,#0f172a);z-index:9999;overflow-y:auto;">
     <div style="max-width:440px;margin:60px auto;padding:24px;">
       <div style="text-align:center;margin-bottom:28px;">
-        <img src="fitmanager-logo.png" alt="Fit Manager" style="height:60px;margin-bottom:12px;" onerror="this.style.display='none'">
+        <img src="assets/img/icon-192.png" alt="Fit Manager" style="height:72px;border-radius:16px;margin-bottom:12px;" onerror="this.style.display='none'">
         <h2 style="color:var(--text,#f1f5f9);font-size:1.4rem;font-weight:700;">Fit Manager — შესვლა</h2>
       </div>
       <div id="publicCheckinForm" style="background:var(--surface,#1e293b);border-radius:16px;padding:24px;">
@@ -791,9 +809,9 @@
   </div>
 
   <!-- Admin/Operator real-time check-in popup -->
-  <div id="checkinPopup" style="display:none;position:fixed;bottom:24px;right:24px;z-index:8888;min-width:320px;max-width:400px;border-radius:16px;padding:20px;box-shadow:0 8px 32px rgba(0,0,0,0.4);background:var(--surface,#1e293b);border:2px solid #334155;">
+  <div id="checkinPopup" style="display:none;position:fixed;bottom:24px;right:24px;z-index:8888;width:min(380px,calc(100vw - 32px));border-radius:16px;padding:20px;box-shadow:0 8px 32px rgba(0,0,0,0.4);background:#16201e;border:1px solid #2c3a37;">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-      <strong style="color:var(--text,#f1f5f9);font-size:1rem;">📡 QR სკანირება</strong>
+      <strong style="color:#f1f5f9;font-size:1rem;">📡 QR სკანირება</strong>
       <button onclick="document.getElementById('checkinPopup').style.display='none'" style="background:none;border:none;color:#94a3b8;font-size:1.2rem;cursor:pointer;">×</button>
     </div>
     <div id="checkinPopupBody"></div>

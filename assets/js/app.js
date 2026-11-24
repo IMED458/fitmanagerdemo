@@ -2691,7 +2691,8 @@ ${memberPortalUrl}
     function formatMonthKey(key) {
       if (!key) return '—';
       const [year, month] = String(key).split('-').map(Number);
-      return new Intl.DateTimeFormat('ka-GE', { month: 'long', year: 'numeric' }).format(new Date(year, month - 1, 1));
+      const names = ['იანვარი','თებერვალი','მარტი','აპრილი','მაისი','ივნისი','ივლისი','აგვისტო','სექტემბერი','ოქტომბერი','ნოემბერი','დეკემბერი'];
+      return `${names[month - 1] || ''} ${year}`;
     }
 
     function buildAdminTable(headers, rows, emptyText = 'მონაცემები არ არის') {
@@ -4374,7 +4375,14 @@ ${memberPortalUrl}
         // it always fell through to 4-second polling — roughly 21k Firestore
         // reads a day per open tab. Use the imported SDK directly.
         const q = query(collection(db, QR_CHECKIN_COLLECTION), orderBy('checkInTime', 'desc'), limit(1));
+        // The first snapshot is history, not a new visit — remember it without a popup.
+        let primed = false;
         checkInListenerUnsubscribe = onSnapshot(q, snapshot => {
+          if (!primed) {
+            primed = true;
+            lastSeenCheckInId = snapshot.docs[0]?.id || null;
+            return;
+          }
           snapshot.docChanges().forEach(change => {
             if (change.type === 'added') {
               const d = change.doc.data();
@@ -4409,9 +4417,10 @@ ${memberPortalUrl}
           if (!r.ok) return;
           const data = await r.json();
           const docs = data.documents || [];
-          if (docs.length === 0) return;
+          if (docs.length === 0) { checkInPollingLastTime = 'primed'; return; }
           const latest = docs[0];
           const id = latest.name?.split('/').pop();
+          if (!checkInPollingLastTime) { checkInPollingLastTime = 'primed'; lastSeenCheckInId = id; return; }
           if (id && id !== lastSeenCheckInId) {
             const f = latest.fields || {};
             lastSeenCheckInId = id;
@@ -4437,17 +4446,21 @@ ${memberPortalUrl}
       const body = document.getElementById('checkinPopupBody');
       if (!popup || !body) return;
       const approved = data.result === 'approved';
+      const statusNames = { active: 'აქტიური', expired: 'ვადაგასული', paused: 'შეჩერებული', unknown: '—' };
+      const reasonNames = { expired_subscription: 'აბონემენტი ვადაგასულია', no_subscription: 'აბონემენტი ვერ მოიძებნა', inactive_subscription: 'აბონემენტი არ არის აქტიური', invalid_qr: 'QR კოდი არასწორია', unauthenticated_user: 'ავტორიზაცია საჭიროა' };
+      const safe = v => String(v ?? '—').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      data = Object.fromEntries(Object.entries({ ...data, subscriptionStatus: statusNames[data.subscriptionStatus] || data.subscriptionStatus, reason: reasonNames[data.reason] || data.reason || '' }).map(([k, v]) => [k, k === 'checkInTime' ? v : safe(v)]));
       body.innerHTML = `
         <div style="text-align:center;margin-bottom:12px;">
-          <div style="font-size:2rem;font-weight:900;color:${approved ? '#4ade80' : '#f87171'};">
+          <div style="font-size:1.35rem;font-weight:900;color:${approved ? '#4ade80' : '#f87171'};">
             ${approved ? 'დადასტურებულია ✅' : 'უარყოფილია ❌'}
           </div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:0.82rem;margin-bottom:8px;">
-          <div><span style="color:#64748b;">წევრი:</span><br><strong style="color:#e2e8f0;">${data.memberName}</strong></div>
-          <div><span style="color:#64748b;">პირადი:</span><br><strong style="color:#e2e8f0;">${data.personalId}</strong></div>
-          <div><span style="color:#64748b;">ტელეფონი:</span><br><strong style="color:#e2e8f0;">${data.phone}</strong></div>
-          <div><span style="color:#64748b;">აბონემენტი:</span><br><strong style="color:#e2e8f0;">${data.subscriptionStatus}</strong></div>
+          <div><span style="color:#94a3b8;">წევრი:</span><br><strong style="color:#e2e8f0;">${data.memberName}</strong></div>
+          <div><span style="color:#94a3b8;">პირადი:</span><br><strong style="color:#e2e8f0;">${data.personalId}</strong></div>
+          <div><span style="color:#94a3b8;">ტელეფონი:</span><br><strong style="color:#e2e8f0;">${data.phone}</strong></div>
+          <div><span style="color:#94a3b8;">აბონემენტი:</span><br><strong style="color:#e2e8f0;">${data.subscriptionStatus}</strong></div>
         </div>
         ${!approved && data.reason ? `<div style="color:#f87171;font-size:0.8rem;margin-bottom:8px;">მიზეზი: ${data.reason}</div>` : ''}
         <div style="color:#475569;font-size:0.75rem;">${formatDateTime(data.checkInTime)}</div>

@@ -38,6 +38,8 @@ The **DEMO** button in the bottom-left corner shows the logins and links to each
 | `assets/js/demo/store.js` | localStorage database. It also answers Firestore REST calls and the old Worker endpoints (auth, online payments) in the browser |
 | `assets/js/demo/firebase-app.js`, `firebase-firestore.js` | Stand-ins for the Firebase SDK, so the app code stays unchanged |
 | `assets/js/demo/seed.js` | The starting demo data |
+| `assets/js/coaching.js` | Coaching: programs, nutrition, progress, check-ins and chat for the trainer and member panels |
+| `assets/img/` | Logo (dark/light, full/mark only) and app icons |
 | `assets/js/demo/demo-ui.js` | The DEMO panel |
 | `member/demo-checkout.html` | A simulated online payment page (test mode, no charge) |
 
@@ -48,3 +50,12 @@ python3 -m http.server 8000
 ```
 
 Then open http://localhost:8000/
+
+## Checks
+
+```bash
+node scripts/test-coaching.mjs
+node scripts/verify-parity.mjs
+```
+
+See [COACHING.md](COACHING.md) for the coaching features and their limits.

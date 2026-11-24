@@ -1,14 +1,21 @@
 // Fit Manager demo service worker — network first, cache as offline fallback.
-const CACHE = 'fitmanager-demo-v1';
-const ASSETS = ['./', 'index.html', 'assets/css/styles.css', 'assets/js/app.js', 'assets/js/demo/seed.js', 'assets/js/demo/store.js', 'assets/js/demo/firebase-app.js', 'assets/js/demo/firebase-firestore.js', 'fitmanager-logo.png', 'member/', 'trainer/'];
+const CACHE = 'fitmanager-v7-1';
+const ASSETS = [
+  './', 'index.html', 'manifest.json', 'assets/css/styles.css', 'assets/css/studio.css', 'assets/css/coaching.css',
+  'assets/js/coaching.js', 'assets/js/app.js', 'assets/js/smartcard.js',
+  'assets/js/demo/seed.js', 'assets/js/demo/store.js', 'assets/js/demo/demo-ui.js',
+  'assets/js/demo/firebase-app.js', 'assets/js/demo/firebase-firestore.js',
+  'assets/img/fm-logo.svg', 'assets/img/fm-logo-light.svg', 'assets/img/fm-mark-light.svg', 'assets/img/icon-192.png', 'fitmanager-logo.svg',
+  'member/', 'member/manifest.json', 'trainer/', 'trainer/manifest.json'
+];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS).catch(() => {})));
+  e.waitUntil(caches.open(CACHE).then(c => Promise.allSettled(ASSETS.map(a => c.add(a)))));
   self.skipWaiting();
 });
 
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('fitmanager-') && k !== CACHE).map(k => caches.delete(k)))));
   self.clients.claim();
 });
 
@@ -20,6 +27,6 @@ self.addEventListener('fetch', e => {
     fetch(e.request).then(r => {
       if (r.ok) { const c = r.clone(); caches.open(CACHE).then(cache => cache.put(e.request, c)); }
       return r;
-    }).catch(() => caches.match(e.request))
+    }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || Response.error()))
   );
 });
