@@ -278,20 +278,23 @@
           </div>
           
           <h3 class="text-xl font-bold mt-10 mb-6 text-center">აბონემენტი</h3>
+          <!-- Subscription cards are rendered from the Settings plans
+               (window.subscriptionPlans) by renderRegistrationSubscriptions();
+               these static cards are only a fallback until the plans load. -->
           <div class="subscription-cards">
-            <div class="subscription-card" data-type="12visits" data-price="70">
+            <div class="subscription-card" data-type="12visits" data-price="70" data-duration="30" data-visits="12">
               12 ვარჯიში<br><span class="text-2xl font-bold">70₾</span>
             </div>
-            <div class="subscription-card" data-type="morning" data-price="90">
+            <div class="subscription-card" data-type="morning" data-price="90" data-duration="30" data-visits="">
               დილის ულიმიტო<br><span class="text-2xl font-bold">90₾</span>
             </div>
-            <div class="subscription-card" data-type="unlimited" data-price="110">
+            <div class="subscription-card" data-type="unlimited" data-price="110" data-duration="30" data-visits="">
               ულიმიტო<br><span class="text-2xl font-bold">110₾</span>
             </div>
-            <div class="subscription-card" data-type="other">სხვა</div>
-            <div class="subscription-card" data-type="single_visit" data-price="15">
+            <div class="subscription-card" data-type="single_visit" data-price="15" data-duration="1" data-visits="1">
               ერთჯერადი ვიზიტი<br><span class="text-2xl font-bold">15₾</span>
             </div>
+            <div class="subscription-card" data-type="other">სხვა</div>
           </div>
           
           <div id="customSubscriptionFields" style="display:none" class="form-grid mt-6">
