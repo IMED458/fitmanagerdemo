@@ -42,7 +42,9 @@
   // it can be toggled per-machine; a gym-wide setting can layer on top later.
   const FLAG_KEY = 'fh_smartcard_enabled';
   function isEnabled() {
-    try { return localStorage.getItem(FLAG_KEY) === 'true'; } catch (_) { return false; }
+    // Demo: the Smart Card feature is ON by default so it is visible immediately;
+    // an explicit toggle-off is still respected.
+    try { const v = localStorage.getItem(FLAG_KEY); return v === null ? true : v === 'true'; } catch (_) { return true; }
   }
   function setEnabled(on) {
     try { localStorage.setItem(FLAG_KEY, on ? 'true' : 'false'); } catch (_) {}
