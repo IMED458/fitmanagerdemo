@@ -38,18 +38,19 @@
   }
 
   function load() {
-    let raw = null;
-    try { raw = localStorage.getItem(DB_KEY); } catch (_) {}
-    if (raw) {
-      try { data = JSON.parse(raw); } catch (_) { data = null; }
-    }
-    if (!data || typeof data !== 'object' || !data.collections) {
-      data = { version: 1, seededAt: new Date().toISOString(), collections: {} };
-      if (typeof window.FMSeed === 'function') {
-        data.collections = window.FMSeed({ genId }) || {};
+    let raw;
+    try { raw = localStorage.getItem(DB_KEY); }
+    catch (e) { throw new Error('ბრაუზერის საცავი მიუწვდომელია — მონაცემები ვერ ჩაიტვირთა'); }
+    if (raw !== null) {
+      try { data = JSON.parse(raw); } catch (_) { throw new Error('შენახული მონაცემები დაზიანებულია. აღადგინეთ სარეზერვო ასლიდან.'); }
+      if (!data || typeof data !== 'object' || !data.collections || typeof data.collections !== 'object' || Array.isArray(data.collections)) {
+        throw new Error('შენახული მონაცემების ფორმატი არასწორია. არსებული ჩანაწერები არ შეცვლილა.');
       }
-      persist();
+      return;
     }
+    data = { version: 1, revision: 0, seededAt: new Date().toISOString(), collections: {} };
+    if (typeof window.FMSeed === 'function') data.collections = window.FMSeed({ genId }) || {};
+    if (!persist()) throw new Error('დემო მონაცემები ვერ შეინახა — ბრაუზერის საცავი მიუწვდომელია');
   }
 
   function persist() {
@@ -57,20 +58,64 @@
     catch (e) { console.error('[demo-db] save failed', e); return false; }
   }
 
-  // Writes one document and saves; if the browser refuses (storage full), the
-  // change is rolled back and the caller gets an error instead of a false success.
-  function commit(name, id, change) {
-    const c = col(name);
-    const had = Object.prototype.hasOwnProperty.call(c, id);
-    const before = had ? clone(c[id]) : undefined;
-    change(c);
-    if (!persist()) {
-      if (had) c[id] = before; else delete c[id];
-      const err = new Error('ბრაუზერის მეხსიერება სავსეა — ცვლილება ვერ შეინახა');
-      err.code = 'resource-exhausted';
-      throw err;
+  // One synchronous localStorage write commits every related record together.
+  // Refresh before a write and reject intervening changes. localStorage is still
+  // a browser demo store, not a database lock or a multi-device backend.
+  function transaction(callback) {
+    const rawBefore = localStorage.getItem(DB_KEY);
+    if (rawBefore !== null) {
+      let latest;
+      try { latest = JSON.parse(rawBefore); } catch (_) { throw new Error('შენახული მონაცემები დაზიანებულია'); }
+      if (!latest || !latest.collections || typeof latest.collections !== 'object' || Array.isArray(latest.collections)) throw new Error('საცავის ფორმატი არასწორია');
+      data = latest;
     }
-    notify(name);
+    let draft = clone(data);
+    const touched = new Set();
+    function draftCol(name) {
+      if (!/^[a-zA-Z0-9_/-]+$/.test(name) || ['__proto__', 'constructor', 'prototype'].includes(name)) throw new Error('არასწორი კოლექცია');
+      if (!draft.collections[name]) draft.collections[name] = {};
+      return draft.collections[name];
+    }
+    function checkedId(id) {
+      const value = String(id);
+      if (!value || ['__proto__', 'constructor', 'prototype'].includes(value)) throw new Error('არასწორი იდენტიფიკატორი');
+      return value;
+    }
+    const tx = {
+      genId,
+      get(name, id) { return clone(draftCol(name)[checkedId(id)] || null); },
+      list(name) { return Object.entries(draftCol(name)).map(([id, value]) => ({ id, data: clone(value) })); },
+      set(name, id, value, merge = false) {
+        id = checkedId(id); const c = draftCol(name); const clean = clone(value) || {};
+        c[id] = merge && c[id] ? { ...c[id], ...clean } : clean; touched.add(name);
+      },
+      update(name, id, patch) {
+        id = checkedId(id); const c = draftCol(name);
+        if (!c[id]) { const e = new Error('ჩანაწერი ვერ მოიძებნა'); e.code = 'not-found'; throw e; }
+        applyPatch(c[id], clone(patch)); touched.add(name);
+      },
+      add(name, value) { const id = genId(); this.set(name, id, value); return id; },
+      remove(name, id) { delete draftCol(name)[checkedId(id)]; touched.add(name); },
+      export() { return clone(draft); },
+      replace(snapshot) {
+        if (!snapshot || !snapshot.collections || typeof snapshot.collections !== 'object' || Array.isArray(snapshot.collections)) throw new Error('არასწორი ასლი');
+        draft = clone(snapshot); touched.add('*');
+      }
+    };
+    const result = callback(tx);
+    if (result && typeof result.then === 'function') throw new Error('FMStore.transaction requires a synchronous callback');
+    if (!touched.size) return clone(result);
+    if (localStorage.getItem(DB_KEY) !== rawBefore) {
+      const e = new Error('მონაცემები სხვა ფანჯარაში შეიცვალა. განაახლეთ და გაიმეორეთ მოქმედება.');
+      e.code = 'conflict'; throw e;
+    }
+    draft.revision = (Number(data.revision) || 0) + 1;
+    draft.updatedAt = new Date().toISOString();
+    try { localStorage.setItem(DB_KEY, JSON.stringify(draft)); }
+    catch (_) { const e = new Error('ბრაუზერის მეხსიერება სავსეა — ცვლილება ვერ შეინახა'); e.code = 'resource-exhausted'; throw e; }
+    data = draft;
+    notify(touched.size === 1 ? [...touched][0] : '*');
+    return clone(result);
   }
 
   function notify(collectionName) {
@@ -100,42 +145,23 @@
       const c = col(name);
       return Object.prototype.hasOwnProperty.call(c, id) ? clone(c[id]) : null;
     },
-    set(name, id, value, merge = false) {
-      const clean = clone(value) || {};
-      commit(name, id, (c) => { c[id] = merge && c[id] ? { ...c[id], ...clean } : clean; });
-    },
-    update(name, id, patch) {
-      const c = col(name);
-      if (!c[id]) {
-        const err = new Error(`No document to update: ${name}/${id}`);
-        err.code = 'not-found';
-        throw err;
-      }
-      commit(name, id, () => applyPatch(c[id], clone(patch)));
-    },
-    add(name, value) {
-      const id = genId();
-      commit(name, id, (c) => { c[id] = clone(value) || {}; });
-      return id;
-    },
-    remove(name, id) {
-      commit(name, id, (c) => { delete c[id]; });
-    },
+    transaction,
+    set(name, id, value, merge = false) { return transaction(tx => tx.set(name, id, value, merge)); },
+    update(name, id, patch) { return transaction(tx => tx.update(name, id, patch)); },
+    add(name, value) { return transaction(tx => tx.add(name, value)); },
+    remove(name, id) { return transaction(tx => tx.remove(name, id)); },
     subscribe(fn) {
       listeners.add(fn);
       return () => listeners.delete(fn);
     },
     reset() {
+      transaction(tx => tx.replace({ version: 1, revision: 0, seededAt: new Date().toISOString(), collections: window.FMSeed ? window.FMSeed({ genId }) : {} }));
       try {
-        localStorage.removeItem(DB_KEY);
         localStorage.removeItem(PAYMENTS_KEY);
         localStorage.removeItem('fh_member_session');
         localStorage.removeItem('fh_trainer_session');
         localStorage.removeItem('fh_flitt_pending');
       } catch (_) {}
-      data = null;
-      load();
-      notify('*');
     },
     export() { return clone(data); }
   };
@@ -145,6 +171,7 @@
     Object.entries(patch || {}).forEach(([key, value]) => {
       if (key.includes('.')) {
         const parts = key.split('.');
+        if (parts.some(p => ['__proto__', 'constructor', 'prototype'].includes(p))) throw new Error('არასწორი ველი');
         let obj = target;
         for (let i = 0; i < parts.length - 1; i++) {
           if (!obj[parts[i]] || typeof obj[parts[i]] !== 'object') obj[parts[i]] = {};
@@ -152,6 +179,7 @@
         }
         obj[parts[parts.length - 1]] = value;
       } else {
+        if (['__proto__', 'constructor', 'prototype'].includes(key)) throw new Error('არასწორი ველი');
         target[key] = value;
       }
     });

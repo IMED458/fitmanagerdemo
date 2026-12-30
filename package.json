@@ -1,0 +1,9 @@
+{
+  "name": "fitmanager-demo-workspace",
+  "version": "2.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "node scripts/dev-server.mjs",
+    "test": "node scripts/test-admin-ledger.mjs && node scripts/test-coaching.mjs && node scripts/verify-parity.mjs"
+  }
+}

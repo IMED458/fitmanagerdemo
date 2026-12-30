@@ -1,8 +1,18 @@
-# Fit Manager — Demo
+# Fit Manager — Workspace 2.0 (Demo)
 
-A full demo of the Fit Manager gym management system. It includes the admin/operator panel, the trainer panel and the member portal.
+The administrator workspace has been rebuilt around members, sales, inventory, finance and reports. A full demo of the Fit Manager gym management system. It includes the admin/operator panel, the trainer panel and the member portal.
 
 It needs no server and no database. Every piece of data lives in the browser's **localStorage**, and the email system is turned off.
+
+## New administration workspace
+
+Open `/` or `/admin/`. The homepage offers clearly marked administrator/operator demo buttons and normal username/password sign-in. The rebuilt workspace uses the existing demo database and preserves existing member and trainer records. Older records with missing purchase costs are explicitly marked incomplete.
+
+Read **[the Georgian administration guide](docs/ADMIN-WORKSPACE.md)** for inventory, weighted-average costing, sales/returns, expenses, receivables/payables, day closing, audit, exports, backup/restore and migration limits.
+
+`legacy.html` preserves specialized QR and card-reader tools. Its financial and membership-sale actions redirect to the new workspace so they cannot bypass the ledger.
+
+**This remains a browser-local demonstration, not a production accounting service.** There is no shared server database, real authentication boundary, real payment processing or cross-device synchronization. Back up the browser data before moving devices or clearing site storage. A production rollout needs an authenticated transactional backend and verified opening balances.
 
 ## Logins
 
@@ -29,7 +39,7 @@ On first open the app creates:
 - 8 products and 60 days of sales
 - finance transactions, the activity log, subscription plans and the QR settings
 
-The **DEMO** button in the bottom-left corner shows the logins and links to each panel. It also has **"დემო მონაცემების განულება"** (reset demo data), which restores the starting data.
+The trainer, member and legacy panels retain a **DEMO** button with sample logins and links. It also has **"დემო მონაცემების განულება"** (reset demo data), which restores the starting data.
 
 ## How it works
 
@@ -54,8 +64,7 @@ Then open http://localhost:8000/
 ## Checks
 
 ```bash
-node scripts/test-coaching.mjs
-node scripts/verify-parity.mjs
+npm test
 ```
 
 See [COACHING.md](COACHING.md) for the coaching features and their limits.

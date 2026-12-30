@@ -19,7 +19,7 @@
     const db = {
       users: {}, trainers: {}, members: {}, transactions: {}, products: {}, check_ins: {},
       training_sessions: {}, trainer_payments: {}, activity_logs: {}, subscription_plans: {},
-      gym_settings: {}, member_date_history: {}
+      gym_settings: {}, member_date_history: {}, ledger_movements: {}, ledger_purchases: {}, ledger_expenses: {}, ledger_payments: {}
     };
 
     // Deterministic pseudo-random so the demo looks the same after every reset.
@@ -245,18 +245,18 @@
 
     // ── Products + sales ──────────────────────────────────────────────────
     const productDefs = [
-      { code: '1001', name: 'წყალი 0.5ლ', price: 1.5, stock: 64 },
-      { code: '1002', name: 'იზოტონიკი Powerade', price: 3.5, stock: 28 },
-      { code: '1003', name: 'პროტეინის ბატონი', price: 5, stock: 35 },
-      { code: '1004', name: 'პროტეინის შეიკი', price: 8, stock: 20 },
-      { code: '1005', name: 'ენერგეტიკული სასმელი', price: 4, stock: 18 },
-      { code: '1006', name: 'შეიკერი Fit Manager', price: 15, stock: 9 },
-      { code: '1007', name: 'ფიტნეს ხელთათმანი', price: 25, stock: 6 },
-      { code: '1008', name: 'პირსახოცი', price: 12, stock: 3 }
+      { code: '1001', name: 'წყალი 0.5ლ', price: 1.5, stock: 64, costCents: 65, minStock: 15, category: 'სასმელი' },
+      { code: '1002', name: 'იზოტონიკი Powerade', price: 3.5, stock: 28, costCents: 180, minStock: 10, category: 'სასმელი' },
+      { code: '1003', name: 'პროტეინის ბატონი', price: 5, stock: 35, costCents: 270, minStock: 12, category: 'კვება' },
+      { code: '1004', name: 'პროტეინის შეიკი', price: 8, stock: 20, costCents: 420, minStock: 8, category: 'კვება' },
+      { code: '1005', name: 'ენერგეტიკული სასმელი', price: 4, stock: 18, costCents: 210, minStock: 10, category: 'სასმელი' },
+      { code: '1006', name: 'შეიკერი Fit Manager', price: 15, stock: 9, costCents: 700, minStock: 5, category: 'აქსესუარი' },
+      { code: '1007', name: 'ფიტნეს ხელთათმანი', price: 25, stock: 6, costCents: 1400, minStock: 6, category: 'აქსესუარი' },
+      { code: '1008', name: 'პირსახოცი', price: 12, stock: 3, costCents: 600, minStock: 5, category: 'აქსესუარი' }
     ];
     const products = productDefs.map((p) => {
       const id = genId();
-      db.products[id] = { ...p, imageUrl: null, sourceUrl: null, createdAt: iso(daysFromNow(-120)), updatedAt: iso(daysFromNow(-20)) };
+      db.products[id] = { ...p, inventoryValueCents: p.stock * p.costCents, lastPurchaseCostCents: p.costCents, archived: false, imageUrl: null, sourceUrl: null, createdAt: iso(daysFromNow(-120)), updatedAt: iso(daysFromNow(-20)) };
       return { id, ...p };
     });
     for (let dayOffset = -60; dayOffset <= 0; dayOffset++) {
@@ -271,12 +271,57 @@
           actorUserId: h.id, actorUsername: h.username, actorFirstName: h.firstName, actorLastName: h.lastName,
           actorFullName: `${h.firstName} ${h.lastName}`, actorRole: h.role,
           type: 'product_sale', category: 'product', amount: Math.round(p.price * qty * 100) / 100, quantity: qty,
-          unitPrice: p.price, productId: p.id, productCode: p.code, productName: p.name,
+          unitPrice: p.price, unitCostCents: p.costCents, cogsCents: p.costCents * qty, productId: p.id, productCode: p.code, productName: p.name,
           description: `პროდუქტის გაყიდვა: ${p.name}`, paymentMethod: pick(['CASH', 'TBC', 'BOG']), note: null,
           saleBatchId: genId(12), createdAt: iso(when), createdByRole: h.role
         };
       }
     }
+
+    // Costed sample inventory history is generated only for a NEW demo database.
+    // Existing browser data is never assigned these sample costs during migration.
+    const ledgerDate = d => {
+      const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tbilisi', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(d));
+      return ['year', 'month', 'day'].map(k => parts.find(v => v.type === k).value).join('-');
+    };
+    const sampleActor = { actorUserId: 'local_admin_default', actorName: 'მთავარი ადმინისტრატორი', actorUsername: 'admin', actorRole: 'admin' };
+    const purchaseDefs = [
+      { id: genId(), when: daysFromNow(-40, 8), supplier: 'Fit Supply', reference: 'INV-001', items: [] },
+      { id: genId(), when: daysFromNow(-10, 8), supplier: 'Active Distribution', reference: 'INV-002', items: [] }
+    ];
+    products.forEach(p => {
+      const sales = Object.entries(db.transactions).filter(([id, t]) => t.type === 'product_sale' && t.productId === p.id).map(([id, t]) => ({ id, ...t }));
+      const received = Math.min(p.stock, 20), first = Math.floor(received / 2), second = received - first;
+      const opening = p.stock + sales.reduce((n, t) => n + t.quantity, 0) - received;
+      let balance = opening;
+      const openingAt = daysFromNow(-61, 8);
+      db.ledger_movements[genId()] = { ...sampleActor, productId: p.id, productName: p.name, productCode: p.code, type: 'opening', documentId: 'demo-opening', quantity: opening, valueCents: opening * p.costCents, costCents: p.costCents, balance, balanceValueCents: balance * p.costCents, date: ledgerDate(openingAt), createdAt: iso(openingAt), note: 'დემოს საწყისი ნაშთი' };
+      const events = sales.map(t => ({ when: t.createdAt, type: 'sale', id: t.id, quantity: -t.quantity, actorName: t.actorFullName, actorUserId: t.actorUserId }));
+      [first, second].forEach((qty, i) => {
+        if (!qty) return;
+        purchaseDefs[i].items.push({ productId: p.id, productName: p.name, productCode: p.code, quantity: qty, unitCostCents: p.costCents, totalCents: qty * p.costCents });
+        events.push({ when: iso(purchaseDefs[i].when), type: 'purchase', id: purchaseDefs[i].id, quantity: qty });
+      });
+      events.sort((a, b) => a.when.localeCompare(b.when)).forEach(event => {
+        balance += event.quantity;
+        db.ledger_movements[genId()] = { ...sampleActor, ...event.actorName ? { actorName: event.actorName, actorUserId: event.actorUserId } : {}, productId: p.id, productName: p.name, productCode: p.code, type: event.type, documentId: event.id, quantity: event.quantity, valueCents: event.quantity * p.costCents, costCents: p.costCents, balance, balanceValueCents: balance * p.costCents, date: ledgerDate(event.when), createdAt: event.when, note: 'სადემონსტრაციო ჩანაწერი' };
+      });
+    });
+    purchaseDefs.forEach(p => {
+      const total = p.items.reduce((n, l) => n + l.totalCents, 0);
+      const doc = { id: p.id, ...sampleActor, date: ledgerDate(p.when), createdAt: iso(p.when), items: p.items, supplier: p.supplier, reference: p.reference, totalCents: total, paidCents: total, paymentMethod: 'TRANSFER', note: 'სადემონსტრაციო შესყიდვა', status: 'posted' };
+      db.ledger_purchases[p.id] = doc;
+      db.ledger_payments[genId()] = { ...sampleActor, date: doc.date, createdAt: doc.createdAt, kind: 'purchase', documentId: p.id, amountCents: total, direction: 'out', paymentMethod: 'TRANSFER', description: 'შესყიდვის გადახდა' };
+    });
+    [
+      { category: 'კომუნალური', amount: 125, day: -5, method: 'TRANSFER', note: 'ელექტროენერგია · დემო' },
+      { category: 'სისუფთავე', amount: 45, day: -3, method: 'CASH', note: 'დასუფთავების საშუალებები · დემო' },
+      { category: 'მარკეტინგი', amount: 80, day: -1, method: 'TBC', note: 'რეკლამა · დემო' }
+    ].forEach(e => {
+      const id = genId(), at = daysFromNow(e.day, 11), amount = e.amount * 100;
+      db.ledger_expenses[id] = { id, ...sampleActor, date: ledgerDate(at), createdAt: iso(at), category: e.category, totalCents: amount, paidCents: amount, paymentMethod: e.method, note: e.note, status: 'posted' };
+      db.ledger_payments[genId()] = { ...sampleActor, date: ledgerDate(at), createdAt: iso(at), kind: 'expense', documentId: id, amountCents: amount, direction: 'out', paymentMethod: e.method, description: e.category };
+    });
 
     // ── Trainer sessions & payments ───────────────────────────────────────
     const sessionTypes = ['ძალოვანი ვარჯიში', 'კარდიო', 'ფუნქციური', 'სტრეჩინგი', 'ზედა ტანი', 'ქვედა ტანი'];

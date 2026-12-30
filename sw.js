@@ -1,7 +1,7 @@
 // Fit Manager demo service worker — network first, cache as offline fallback.
-const CACHE = 'fitmanager-v7-1';
+const CACHE = 'fitmanager-workspace-v2-20261230';
 const ASSETS = [
-  './', 'index.html', 'manifest.json', 'assets/css/styles.css', 'assets/css/studio.css', 'assets/css/coaching.css',
+  './', 'index.html', 'admin/', 'legacy.html', 'assets/css/admin-workspace.css', 'assets/js/admin-workspace.js', 'assets/js/admin-ledger.js', 'assets/js/legacy-bridge.js', 'manifest.json', 'assets/css/styles.css', 'assets/css/studio.css', 'assets/css/coaching.css',
   'assets/js/coaching.js', 'assets/js/app.js', 'assets/js/smartcard.js',
   'assets/js/demo/seed.js', 'assets/js/demo/store.js', 'assets/js/demo/demo-ui.js',
   'assets/js/demo/firebase-app.js', 'assets/js/demo/firebase-firestore.js',

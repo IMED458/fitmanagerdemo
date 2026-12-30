@@ -740,6 +740,7 @@ import { initializeApp } from "./demo/firebase-app.js";
     }
 
     function queueTodayMembershipTransactionReconcile() {
+      if (window.FMLegacyReadOnlyFinance) return;
       if (!isAuthenticated || !membersLoadedOnce || !transactionsLoadedOnce) return;
       if (financeReconcileTimer) clearTimeout(financeReconcileTimer);
       financeReconcileTimer = setTimeout(() => {
@@ -748,6 +749,7 @@ import { initializeApp } from "./demo/firebase-app.js";
     }
 
     async function reconcileTodayMembershipTransactions() {
+      if (window.FMLegacyReadOnlyFinance) return;
       if (!window.members.length) return;
       const today = new Date();
       const missingTransactions = [];
