@@ -374,7 +374,7 @@ dialog::backdrop { background: rgba(9,27,18,.45); backdrop-filter: blur(3px); }
 .notification-dot { position: absolute; top: 7px; right: 8px; width: 5px; height: 5px; border-radius: 50%; background: #a1c983; border: 1px solid #fff; }
 .global-search { justify-content: flex-start; }
 .global-search kbd { margin-left: auto; }
-.compact-value { font-size: 22px; white-space: normal; letter-spacing: -.3px; }
+.metric-card .metric-value.compact-value { font-size: clamp(18px,1.6vw,22px); line-height: 1.5; white-space: normal; overflow-wrap: anywhere; letter-spacing: -.3px; }
 .transaction-cell { display: flex; align-items: center; gap: 12px; min-width: 210px; }
 .transaction-icon { display: grid; place-items: center; width: 37px; height: 37px; flex: 0 0 auto; border-radius: 10px; }
 .transaction-icon.in { color: #55866a; background: #edf5ef; }
